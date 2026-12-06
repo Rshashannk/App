@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Sign-in is by 6-digit code, so both templates show the code ({{ .Token }}), not a link.
+      // The hosted project needs the same templates set in the dashboard.
+      "template": {
+        "magic_link": {
+          "subject": "Your sign-in code",
+          "content_path": "./supabase/templates/otp.html"
+        },
+        "confirmation": {
+          "subject": "Your sign-in code",
+          "content_path": "./supabase/templates/otp.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

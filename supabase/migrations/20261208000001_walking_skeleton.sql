@@ -196,8 +196,9 @@ end $$;
 -- time in the parent's time zone, clamped to [received - 26 h, received + 5 min] so a wrong
 -- device clock cannot back-fill old days or claim future ones.
 -- ---------------------------------------------------------------------------
+-- Mood and battery default to null, so clients omit them rather than send null.
 create or replace function public.check_in(p_circle_id uuid, p_client_id uuid, p_checked_at timestamptz,
-                                           p_mood public.mood, p_battery numeric)
+                                           p_mood public.mood default null, p_battery numeric default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   v_uid uuid := app_private.require_uid();
@@ -238,3 +239,4 @@ end $$;
 
 revoke all on function app_private.hash_code(text), app_private.random_code(), app_private.is_anonymous(),
   app_private.require_uid(), app_private.upsert_profile(uuid, text, text, text) from public;
+

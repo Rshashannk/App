@@ -581,11 +581,11 @@ export type Database = {
     Functions: {
       check_in: {
         Args: {
-          p_battery: number;
+          p_battery?: number;
           p_checked_at: string;
           p_circle_id: string;
           p_client_id: string;
-          p_mood: Database['public']['Enums']['mood'];
+          p_mood?: Database['public']['Enums']['mood'];
         };
         Returns: string;
       };
