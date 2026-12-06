@@ -1,0 +1,17 @@
+import 'expo-sqlite/localStorage/install';
+import { createClient } from '@supabase/supabase-js';
+import { createApi } from '@family-checkin/core';
+import type { Database } from '@family-checkin/db-types';
+import { env } from './env';
+
+// Sessions persist in SQLite-backed localStorage (no size limit, unlike SecureStore's 2 KB).
+export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseKey, {
+  auth: {
+    storage: localStorage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+  },
+});
+
+export const api = createApi(supabase);

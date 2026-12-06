@@ -1,0 +1,64 @@
+# Slice 1 happy path (#4): family invites the parent, the parent checks in, the family sees it.
+# One emulator plays both phones: clearState between roles wipes the session and local data.
+# Run: maestro test e2e/walking-skeleton.yaml -e EMAIL=family-<unique>@example.test
+appId: app.familycheckin.mobile
+name: Walking skeleton
+tags: [slice-1]
+---
+# Family phone: sign in, create the circle, get a code for the parent's phone.
+- clearState
+- launchApp
+- runFlow: family-sign-in.yaml
+- tapOn:
+    id: circleName
+- inputText: Amma
+- tapOn:
+    id: yourName
+- inputText: Ravi
+- hideKeyboard
+- tapOn:
+    id: createCircle
+- assertVisible:
+    id: todayStatus
+    text: '.*not set up yet.*'
+- takeScreenshot: 01-family-home
+- tapOn:
+    id: getCode
+- assertVisible:
+    id: inviteCode
+- copyTextFrom:
+    id: inviteCode
+- takeScreenshot: 02-invite-code
+
+# Parent phone: join with the code (no account), tap "I'm okay".
+- clearState
+- launchApp
+- tapOn:
+    id: iAmParent
+- tapOn:
+    id: joinCode
+- inputText: ${maestro.copiedText}
+- tapOn:
+    id: parentName
+- inputText: Amma
+- hideKeyboard
+- tapOn:
+    id: join
+- tapOn:
+    id: imOkay
+- extendedWaitUntil:
+    visible:
+      id: checkinSent
+    timeout: 15000
+- takeScreenshot: 03-parent-checked-in
+
+# Family phone again: the feed shows today's check-in time.
+- clearState
+- launchApp
+- runFlow: family-sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: todayStatus
+      text: 'Amma checked in at .*'
+    timeout: 15000
+- takeScreenshot: 04-family-sees-check-in

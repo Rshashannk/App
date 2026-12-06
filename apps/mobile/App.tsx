@@ -1,20 +1,99 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import type { Session } from '@supabase/supabase-js';
+import type { CircleSummary } from '@family-checkin/core';
+import { api, supabase } from './src/lib/supabase';
+import { Welcome } from './src/screens/Welcome';
+import { EmailSignIn } from './src/screens/EmailSignIn';
+import { CreateCircle } from './src/screens/CreateCircle';
+import { FamilyHome } from './src/screens/FamilyHome';
+import { JoinWithCode } from './src/screens/JoinWithCode';
+import { ParentHome } from './src/screens/ParentHome';
+import { Body, Button, Screen } from './src/ui';
+import { t } from './src/strings';
+
+type Path = 'welcome' | 'family' | 'parent';
 
 export default function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [circles, setCircles] = useState<CircleSummary[] | null>(null);
+  const [path, setPath] = useState<Path>('welcome');
+  const [loadError, setLoadError] = useState(false);
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const loadCircles = useCallback(async () => {
+    setLoadError(false);
+    try {
+      setCircles(await api.myCircles());
+    } catch {
+      setLoadError(true);
+    }
+  }, []);
+
+  const userId = session?.user.id;
+  useEffect(() => {
+    setCircles(null);
+    if (userId) void loadCircles();
+    else setPath('welcome');
+  }, [userId, loadCircles]);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <>
+      <StatusBar style="dark" />
+      {render()}
+    </>
+  );
+
+  function render() {
+    if (session === undefined) return <Loading />;
+
+    if (!session) {
+      if (path === 'family') return <EmailSignIn onBack={() => setPath('welcome')} />;
+      if (path === 'parent')
+        return (
+          <JoinWithCode onJoined={() => void loadCircles()} onBack={() => setPath('welcome')} />
+        );
+      return <Welcome onFamily={() => setPath('family')} onParent={() => setPath('parent')} />;
+    }
+
+    if (loadError) {
+      return (
+        <Screen>
+          <Body tone="error">{t.networkError}</Body>
+          <Button testID="retry" label={t.refresh} onPress={() => void loadCircles()} />
+        </Screen>
+      );
+    }
+    if (circles === null) return <Loading />;
+
+    const isAnonymous = session.user.is_anonymous === true;
+    const parentCircle = circles.find((c) => c.role === 'parent');
+    if (parentCircle) return <ParentHome circle={parentCircle} />;
+    if (isAnonymous) {
+      // A parent device that is not (or no longer) in a circle: join with a new code.
+      return (
+        <JoinWithCode
+          onJoined={() => void loadCircles()}
+          onBack={() => void supabase.auth.signOut()}
+        />
+      );
+    }
+    const first = circles[0];
+    if (!first) return <CreateCircle onCreated={() => void loadCircles()} />;
+    return <FamilyHome circle={first} />;
+  }
+}
+
+function Loading() {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator size="large" />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

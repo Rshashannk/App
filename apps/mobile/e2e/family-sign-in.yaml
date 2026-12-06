@@ -1,0 +1,24 @@
+# Subflow: family member signs in with the code emailed to ${EMAIL}.
+appId: app.familycheckin.mobile
+---
+- tapOn:
+    id: iAmFamily
+- tapOn:
+    id: email
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn:
+    id: sendCode
+- retry:
+    maxRetries: 10
+    commands:
+      - runScript:
+          file: scripts/fetch-otp.js
+          env:
+            EMAIL: ${EMAIL}
+- tapOn:
+    id: emailCode
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: signIn

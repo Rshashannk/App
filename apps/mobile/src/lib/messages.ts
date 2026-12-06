@@ -1,0 +1,10 @@
+import { AppError } from '@family-checkin/core';
+import { t } from '../strings';
+
+export function errorMessage(e: unknown): string {
+  if (e instanceof AppError) {
+    if (e.kind === 'network') return t.networkError;
+    if (e.kind === 'too_many_attempts') return t.locked;
+  }
+  return t.genericError;
+}

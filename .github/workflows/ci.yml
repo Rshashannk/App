@@ -57,8 +57,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Start local Postgres and apply every migration
-        run: npx supabase db start
+      - name: Start local Supabase (Postgres, Auth, API, Mailpit) and apply every migration
+        run: npm run db:start
       - name: pgTAP (RLS, grants, constraints, contracts)
         run: npx supabase test db
       - name: Generated DB types match the migrations
@@ -67,3 +67,65 @@ jobs:
           git diff --exit-code -- packages/db-types/src/database.ts
       - name: RPC contracts match SQL signatures
         run: npm run typecheck -w @family-checkin/db-types
+      - name: Integration tests (full slice path against the local backend)
+        run: npm run test:integration -w @family-checkin/core
+
+  e2e:
+    name: Maestro e2e (Android emulator)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MAESTRO_VERSION: 2.13.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start local Supabase (Postgres, Auth, API, Mailpit)
+        run: npm run db:start
+      - name: Build the e2e APK (release JS bundle, local backend over 10.0.2.2)
+        working-directory: apps/mobile
+        env:
+          E2E: '1'
+          EXPO_PUBLIC_SUPABASE_URL: http://10.0.2.2:54321
+          # The local Supabase CLI's public demo key, identical on every machine. Not a secret.
+          EXPO_PUBLIC_SUPABASE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+      - name: Install Maestro ${{ env.MAESTRO_VERSION }}
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run the walking-skeleton flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+            maestro test apps/mobile/e2e/walking-skeleton.yaml -e EMAIL=family-${{ github.run_id }}-${{ github.run_attempt }}@example.test --format junit --output maestro-report.xml --test-output-dir maestro-output
+      - name: Keep the report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-e2e
+          path: |
+            maestro-report.xml
+            maestro-output/
+          if-no-files-found: ignore
