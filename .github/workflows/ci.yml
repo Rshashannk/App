@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Typecheck, lint, unit tests, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Contract SQL tests are up to date with the fixtures
+        run: |
+          npm run contracts:gen-sql-tests
+          git diff --exit-code -- supabase/tests
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --audit-level=high
+
+  deno:
+    name: Edge Functions type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.6
+      - run: deno check supabase/functions/*/index.ts
+
+  database:
+    name: Migrations, pgTAP, generated types drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start local Postgres and apply every migration
+        run: npx supabase db start
+      - name: pgTAP (RLS, grants, constraints, contracts)
+        run: npx supabase test db
+      - name: Generated DB types match the migrations
+        run: |
+          npm run db:types
+          git diff --exit-code -- packages/db-types/src/database.ts
+      - name: RPC contracts match SQL signatures
+        run: npm run typecheck -w @family-checkin/db-types
