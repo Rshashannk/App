@@ -44,7 +44,9 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: 2.9.6
-      - run: deno check supabase/functions/*/index.ts
+      - run: deno check --config supabase/functions/deno.json supabase/functions/*/index.ts supabase/functions/_shared/*.ts supabase/functions/tests/*.ts
+      - name: Edge Function unit tests (fake Expo)
+        run: deno test --config supabase/functions/deno.json --allow-net --allow-env supabase/functions/tests/dispatch_test.ts
 
   database:
     name: Migrations, pgTAP, generated types drift
@@ -69,6 +71,13 @@ jobs:
         run: npm run typecheck -w @family-checkin/db-types
       - name: Integration tests (full slice path against the local backend)
         run: npm run test:integration -w @family-checkin/core
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.6
+      - name: Push delivery integration test (local database + fake Expo)
+        env:
+          REQUIRE_LOCAL_STACK: '1'
+        run: deno test --config supabase/functions/deno.json --allow-net --allow-env supabase/functions/tests/integration_test.ts
 
   e2e:
     name: Maestro e2e (Android emulator)
