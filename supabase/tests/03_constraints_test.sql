@@ -85,7 +85,7 @@ select is((select count(*)::int from public.checkins), 0, 'deleting a circle era
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select throws_ok(
-  $$select public.create_circle('Amma', 'Ravi', 'America/Chicago', 'en')$$,
+  $$select public.update_checkin_schedule('11111111-1111-1111-1111-111111111111', '10:00', 120, 60, 30)$$,
   '0A000', null, 'unimplemented RPCs raise feature_not_supported');
 reset role;
 

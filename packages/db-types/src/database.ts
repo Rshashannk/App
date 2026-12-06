@@ -365,7 +365,6 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           expires_at: string;
-          failed_attempts: number;
           id: string;
           role: Database['public']['Enums']['member_role'];
           used_at: string | null;
@@ -378,7 +377,6 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at: string;
-          failed_attempts?: number;
           id?: string;
           role: Database['public']['Enums']['member_role'];
           used_at?: string | null;
@@ -390,7 +388,6 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at?: string;
-          failed_attempts?: number;
           id?: string;
           role?: Database['public']['Enums']['member_role'];
           used_at?: string | null;
