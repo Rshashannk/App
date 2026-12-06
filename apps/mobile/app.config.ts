@@ -4,6 +4,9 @@ import type { ExpoConfig } from 'expo/config';
 // so only those builds allow cleartext traffic. Store builds never do.
 const e2e = process.env.E2E === '1';
 
+// The EAS project this app builds under (expo.dev). Push tokens are issued for this project.
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? 'TODO-expo-project-id';
+
 const config: ExpoConfig = {
   name: 'Family Check-in',
   slug: 'family-checkin',
@@ -31,9 +34,7 @@ const config: ExpoConfig = {
     ['expo-notifications', { color: '#1F5FBF' }],
     ['expo-build-properties', { android: { usesCleartextTraffic: e2e } }],
   ],
-  // Push tokens need the EAS project id. Set EAS_PROJECT_ID once the Expo account exists
-  // (`eas init`); until then the app runs without push.
-  extra: process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {},
+  extra: { eas: { projectId: EAS_PROJECT_ID } },
 };
 
 export default config;
