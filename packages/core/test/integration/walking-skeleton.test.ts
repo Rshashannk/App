@@ -26,35 +26,54 @@ function newClient(): Client {
   });
 }
 
-async function emailedCode(to: string): Promise<string> {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const search = await fetch(
-      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`,
-    );
-    const body = (await search.json()) as { messages: { ID: string }[] };
-    const id = body.messages[0]?.ID;
-    if (id) {
-      const message = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)).json()) as {
-        Text: string;
-      };
-      const code = /\b(\d{6})\b/.exec(message.Text)?.[1];
-      if (code) return code;
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`no sign-in code emailed to ${to}`);
+type Mail = { kind: 'code'; code: string } | { kind: 'no_code'; id: string } | { kind: 'none' };
+
+async function latestMail(to: string): Promise<Mail> {
+  const search = await fetch(
+    `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`,
+  );
+  const body = (await search.json()) as { messages: { ID: string }[] };
+  const id = body.messages[0]?.ID;
+  if (!id) return { kind: 'none' };
+  const message = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)).json()) as {
+    Text: string;
+  };
+  const code = /\b(\d{6})\b/.exec(message.Text)?.[1];
+  return code ? { kind: 'code', code } : { kind: 'no_code', id };
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Signs in with the emailed 6-digit code. On a freshly started stack, Auth loads the custom
+ * template (supabase/templates/otp.html) a few seconds after boot, and emails sent before that use
+ * the default link-only template. Such an email is deleted and a new code is requested.
+ */
 async function signInFamily(client: Client): Promise<void> {
   const email = `family-${randomUUID()}@example.test`;
-  const sent = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-  expect(sent.error).toBeNull();
-  const verified = await client.auth.verifyOtp({
-    email,
-    token: await emailedCode(email),
-    type: 'email',
-  });
-  expect(verified.error).toBeNull();
+  for (let request = 0; request < 6; request += 1) {
+    const sent = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    expect(sent.error).toBeNull();
+    for (let poll = 0; poll < 40; poll += 1) {
+      const mail = await latestMail(email);
+      if (mail.kind === 'code') {
+        const verified = await client.auth.verifyOtp({ email, token: mail.code, type: 'email' });
+        expect(verified.error).toBeNull();
+        return;
+      }
+      if (mail.kind === 'no_code') {
+        await fetch(`${MAILPIT_URL}/api/v1/messages`, {
+          method: 'DELETE',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ IDs: [mail.id] }),
+        });
+        break;
+      }
+      await sleep(250);
+    }
+    await sleep(3000);
+  }
+  throw new Error(`no email with a sign-in code reached ${email}`);
 }
 
 describe('walking skeleton (local Supabase)', () => {
@@ -68,7 +87,7 @@ describe('walking skeleton (local Supabase)', () => {
   beforeAll(async () => {
     await signInFamily(family);
     await signInFamily(outsider);
-  });
+  }, 90_000);
 
   it('family creates a circle and a parent code', async () => {
     circleId = await familyApi.createCircle({
