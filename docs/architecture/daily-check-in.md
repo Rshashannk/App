@@ -75,7 +75,7 @@ Every client write carries a client-generated UUID (`client_id`). RPCs upsert on
 ### Sign-in and identities
 
 - **Family and local backups:** email one-time code, Sign in with Google, and Sign in with Apple (Apple requires its own option whenever Google sign-in is offered on iOS). Supabase's built-in email sender is limited to 2 emails per hour, so production uses a custom SMTP provider on its free tier.
-- **Phone-number sign-in is deferred.** In India, sending OTP SMS requires TRAI DLT registration (about ₹5,900 for the entity plus ₹5,900 per sender ID) and roughly ₹0.15 to ₹0.45 per OTP, which breaks the $0 budget. It is a P1 item once there is a budget. The PRD's "phone number or email" decision is met with email now and phone later; this needs the owner's sign-off.
+- **Phone-number sign-in is deferred.** In India, sending OTP SMS requires TRAI DLT registration (about ₹5,900 for the entity plus ₹5,900 per sender ID) and roughly ₹0.15 to ₹0.45 per OTP, which breaks the $0 budget. It is a P1 item once there is a budget. Decided by the owner on 2026-12-06: email, Google and Apple sign-in now, phone-number sign-in later.
 - **Parent device:** after the family creates an invite, the parent enters a 6-digit code. The app signs in anonymously (Supabase anonymous sign-in, rate-limited to 30 per hour per IP) and calls `redeem_invite(code)`, which binds that anonymous user to the circle as the parent. Codes are stored hashed, expire after 24 hours, are single-use, and lock after 5 wrong attempts per circle. A lost phone is handled by the family issuing a new code, which revokes the old parent device.
 
 ## Language choices
@@ -175,7 +175,7 @@ The database stays well under 500 MB, but monthly active users (about 35,000) ap
 
 ## Open items for the owner
 
-1. Approve email + Google + Apple sign-in now, with phone-number sign-in deferred because of India's SMS registration cost.
+1. Decided 2026-12-06: email + Google + Apple sign-in now, phone-number sign-in later.
 2. Budget for Apple ($99/year) and Google Play ($25 once) before the first store release, and Supabase Pro ($25/month) before real families rely on alerts.
 
 ## Sources (checked 2026-12-06)
