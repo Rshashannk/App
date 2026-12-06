@@ -20,6 +20,7 @@
     "db:types": "node scripts/gen-db-types.mjs",
     "contracts:gen-sql-tests": "node scripts/gen-contract-sql-tests.mjs",
     "deno:check": "deno check --config supabase/functions/deno.json supabase/functions/*/index.ts supabase/functions/_shared/*.ts supabase/functions/tests/*.ts",
+    "functions:deploy": "supabase functions deploy dispatch-push check-receipts --project-ref pwrivhonjycgzvqjfumk",
     "deno:test": "deno test --config supabase/functions/deno.json --allow-net --allow-env supabase/functions/tests/"
   },
   "devDependencies": {
