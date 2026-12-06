@@ -36,8 +36,7 @@ export async function setUpPush(): Promise<PushSetup> {
   }
 
   const projectId: unknown = Constants.expoConfig?.extra?.eas?.projectId;
-  if (!Device.isDevice || typeof projectId !== 'string' || projectId.startsWith('TODO'))
-    return 'unavailable';
+  if (!Device.isDevice || typeof projectId !== 'string') return 'unavailable';
 
   const existing = await Notifications.getPermissionsAsync();
   const status = existing.granted

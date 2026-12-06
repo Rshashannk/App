@@ -10,7 +10,7 @@ Secrets never go in the repo, in chat or in an issue.
 | Publishable key | in `apps/mobile/eas.json` | no (RLS protects data) |
 | Service role key | Supabase dashboard only | **yes** |
 | Database password | Supabase dashboard only | **yes** |
-| Expo project ID | `apps/mobile/app.config.ts` (`EAS_PROJECT_ID`) | no |
+| Expo project | `shashannks-team/mobileapp1`, ID `445b3b3c-90f6-4f03-8558-a57ef2c19629` (in `apps/mobile/app.config.ts`) | no |
 
 ## 1. Database (Supabase GitHub integration) (owner)
 
@@ -62,7 +62,6 @@ select jobname, status, return_message, start_time
 ## 5. App builds (Expo)
 
 - expo.dev → project → GitHub: repository `Rshashannk/App`, **base directory `apps/mobile`**.
-- Set the project ID in `apps/mobile/app.config.ts` (`EAS_PROJECT_ID`).
 - Android push: upload an FCM V1 service account key (expo.dev → Credentials → Android). (owner)
 - iOS push and TestFlight: Apple Developer Program ($99/year), then an APNs key in Credentials. (owner)
 - Build an installable Android test app: `npx eas build -p android --profile preview` (from `apps/mobile`).
