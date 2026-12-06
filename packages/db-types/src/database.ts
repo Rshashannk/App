@@ -365,7 +365,6 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           expires_at: string;
-          failed_attempts: number;
           id: string;
           role: Database['public']['Enums']['member_role'];
           used_at: string | null;
@@ -378,7 +377,6 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at: string;
-          failed_attempts?: number;
           id?: string;
           role: Database['public']['Enums']['member_role'];
           used_at?: string | null;
@@ -390,7 +388,6 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at?: string;
-          failed_attempts?: number;
           id?: string;
           role?: Database['public']['Enums']['member_role'];
           used_at?: string | null;
@@ -584,11 +581,11 @@ export type Database = {
     Functions: {
       check_in: {
         Args: {
-          p_battery: number;
+          p_battery?: number;
           p_checked_at: string;
           p_circle_id: string;
           p_client_id: string;
-          p_mood: Database['public']['Enums']['mood'];
+          p_mood?: Database['public']['Enums']['mood'];
         };
         Returns: string;
       };

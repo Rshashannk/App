@@ -1,0 +1,140 @@
+// End-to-end path of slice 1 against a real local Supabase (auth, PostgREST, Postgres, Mailpit):
+// family signs in with an emailed code, creates a circle and a parent code; the parent device
+// signs in anonymously, redeems it and checks in through the offline queue; the family sees it.
+// Run with the local stack up: `npm run db:start && npm run test:integration -w @family-checkin/core`.
+import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Database } from '@family-checkin/db-types';
+import { CheckinQueue, MemoryPendingStore, createApi, type Client } from '../../src';
+
+const API_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
+// The local CLI's well-known publishable key (public, same on every machine). Overridable.
+const KEY =
+  process.env.SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+
+function newClient(): Client {
+  return createClient<Database>(API_URL, KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function emailedCode(to: string): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const search = await fetch(
+      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`,
+    );
+    const body = (await search.json()) as { messages: { ID: string }[] };
+    const id = body.messages[0]?.ID;
+    if (id) {
+      const message = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)).json()) as {
+        Text: string;
+      };
+      const code = /\b(\d{6})\b/.exec(message.Text)?.[1];
+      if (code) return code;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no sign-in code emailed to ${to}`);
+}
+
+async function signInFamily(client: Client): Promise<void> {
+  const email = `family-${randomUUID()}@example.test`;
+  const sent = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  expect(sent.error).toBeNull();
+  const verified = await client.auth.verifyOtp({
+    email,
+    token: await emailedCode(email),
+    type: 'email',
+  });
+  expect(verified.error).toBeNull();
+}
+
+describe('walking skeleton (local Supabase)', () => {
+  const family = newClient();
+  const parent = newClient();
+  const outsider = newClient();
+  const familyApi = createApi(family);
+  const parentApi = createApi(parent);
+  let circleId = '';
+
+  beforeAll(async () => {
+    await signInFamily(family);
+    await signInFamily(outsider);
+  });
+
+  it('family creates a circle and a parent code', async () => {
+    circleId = await familyApi.createCircle({
+      name: 'Amma',
+      displayName: 'Ravi',
+      timeZone: 'America/Chicago',
+      locale: 'en',
+    });
+    expect(circleId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await familyApi.myCircles()).toEqual([{ id: circleId, name: 'Amma', role: 'owner' }]);
+    const today = await familyApi.today(circleId);
+    expect(today.parentName).toBeNull();
+  });
+
+  it('parent device joins with the code anonymously and checks in through the queue', async () => {
+    const code = await familyApi.createInvite(circleId, 'parent');
+    expect(code).toMatch(/^\d{6}$/);
+
+    const anon = await parent.auth.signInAnonymously();
+    expect(anon.error).toBeNull();
+    const wrong = code === '000000' ? '000001' : '000000';
+    expect(
+      await parentApi.redeemInvite({
+        code: wrong,
+        displayName: 'Amma',
+        timeZone: 'Asia/Kolkata',
+        locale: 'te',
+      }),
+    ).toBeNull();
+    expect(
+      await parentApi.redeemInvite({
+        code,
+        displayName: 'Amma',
+        timeZone: 'Asia/Kolkata',
+        locale: 'te',
+      }),
+    ).toBe(circleId);
+
+    const queue = new CheckinQueue(
+      new MemoryPendingStore(),
+      (item) => parentApi.checkIn(item),
+      randomUUID,
+    );
+    await queue.enqueue({ circleId, mood: 'good', battery: 0.76 });
+    await queue.enqueue({ circleId }); // second tap the same day
+    const result = await queue.flush();
+    expect(result.dropped).toEqual([]);
+    expect(result.remaining).toBe(0);
+    expect(result.sent).toHaveLength(2);
+    expect(result.sent[1]?.checkinId).toBe(result.sent[0]?.checkinId);
+  });
+
+  it("family feed shows today's check-in in the parent's day", async () => {
+    const today = await familyApi.today(circleId);
+    expect(today.parentName).toBe('Amma');
+    expect(today.parentTimeZone).toBe('Asia/Kolkata');
+    expect(today.checkedInAt).not.toBeNull();
+  });
+
+  it('an outsider sees nothing and cannot create codes', async () => {
+    const outsiderApi = createApi(outsider);
+    expect(await outsiderApi.myCircles()).toEqual([]);
+    const { data } = await outsider.from('checkins').select('id').eq('circle_id', circleId);
+    expect(data).toEqual([]);
+    await expect(outsiderApi.createInvite(circleId, 'family')).rejects.toMatchObject({
+      kind: 'not_allowed',
+    });
+  });
+
+  it('an anonymous device cannot create a circle', async () => {
+    await expect(
+      parentApi.createCircle({ name: 'X', displayName: 'X', timeZone: 'UTC', locale: 'en' }),
+    ).rejects.toMatchObject({ kind: 'sign_in_required' });
+  });
+});

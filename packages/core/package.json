@@ -1,0 +1,24 @@
+{
+  "name": "@family-checkin/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run --dir test/unit",
+    "test:integration": "vitest run --dir test/integration"
+  },
+  "dependencies": {
+    "@family-checkin/contracts": "*",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@family-checkin/db-types": "*",
+    "@supabase/supabase-js": "^2.120.0",
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.8",
+    "@types/node": "^24.0.0"
+  }
+}
