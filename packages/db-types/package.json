@@ -1,0 +1,16 @@
+{
+  "name": "@family-checkin/db-types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@family-checkin/contracts": "*",
+    "typescript": "~6.0.3",
+    "zod": "^4.1.12"
+  }
+}

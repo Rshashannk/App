@@ -1,0 +1,32 @@
+{
+  "name": "family-checkin",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:start": "supabase start -x studio,imgproxy,vector,logflare,edge-runtime",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "node scripts/gen-db-types.mjs",
+    "contracts:gen-sql-tests": "node scripts/gen-contract-sql-tests.mjs",
+    "deno:check": "deno check supabase/functions/*/index.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.6.2",
+    "supabase": "3.5.0",
+    "typescript-eslint": "^8.46.0"
+  }
+}

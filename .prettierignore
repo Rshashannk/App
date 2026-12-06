@@ -1,0 +1,7 @@
+node_modules
+package-lock.json
+supabase/.temp
+apps/mobile/.expo
+docs/
+supabase/config.jsonc
+apps/mobile/AGENTS.md

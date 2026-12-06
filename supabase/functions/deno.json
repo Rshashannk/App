@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true },
+  "lock": false
+}
