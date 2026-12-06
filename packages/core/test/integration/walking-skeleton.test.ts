@@ -6,7 +6,13 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '@family-checkin/db-types';
-import { CheckinQueue, MemoryPendingStore, createApi, type Client } from '../../src';
+import {
+  CheckinQueue,
+  MemoryPendingStore,
+  createAlertApi,
+  createApi,
+  type Client,
+} from '../../src';
 
 const API_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
@@ -130,6 +136,18 @@ describe('walking skeleton (local Supabase)', () => {
     await expect(outsiderApi.createInvite(circleId, 'family')).rejects.toMatchObject({
       kind: 'not_allowed',
     });
+  });
+
+  it('a test alert shows the family who it reached', async () => {
+    const alerts = createAlertApi(family);
+    await alerts.registerPushToken('ExponentPushToken[family-phone-0001]', 'android');
+    const alertId = await alerts.sendTest(circleId);
+    const deliveries = await alerts.deliveries(alertId);
+    expect(deliveries).toEqual([{ name: 'Ravi', role: 'owner', status: 'sending' }]);
+    await expect(createAlertApi(parent).deliveries(alertId)).rejects.toMatchObject({
+      kind: 'not_allowed',
+    });
+    expect(await alerts.openAlert(circleId)).toBeNull();
   });
 
   it('an anonymous device cannot create a circle', async () => {

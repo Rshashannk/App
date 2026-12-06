@@ -77,9 +77,9 @@ select throws_ok($$update public.audit_log set action = 'x'$$, 'P0001', null, 'a
 select throws_ok($$delete from public.audit_log$$, 'P0001', null, 'audit log cannot be deleted directly');
 
 delete from public.circles where id = '11111111-1111-1111-1111-111111111111';
-select is((select count(*)::int from public.alert_events), 0, 'deleting a circle erases its alert history (right to erasure)');
-select is((select count(*)::int from public.audit_log), 0, 'deleting a circle erases its audit log');
-select is((select count(*)::int from public.checkins), 0, 'deleting a circle erases its check-ins');
+select is((select count(*)::int from public.alert_events where alert_id = '55555555-5555-5555-5555-555555555555'), 0, 'deleting a circle erases its alert history (right to erasure)');
+select is((select count(*)::int from public.audit_log where circle_id = '11111111-1111-1111-1111-111111111111'), 0, 'deleting a circle erases its audit log');
+select is((select count(*)::int from public.checkins where circle_id = '11111111-1111-1111-1111-111111111111'), 0, 'deleting a circle erases its check-ins');
 
 -- RPC stubs exist and refuse politely until their slice implements them.
 set local role authenticated;
@@ -89,7 +89,9 @@ select throws_ok(
   '0A000', null, 'unimplemented RPCs raise feature_not_supported');
 reset role;
 
-select is(engine.escalation_tick('2026-12-07 12:00+00'), 0, 'engine stub runs and processes nothing');
+-- The engine itself is tested in 06_escalation_test.sql; here only that it runs with nothing to do.
+delete from public.circles;
+select is(engine.escalation_tick('2026-12-07 12:00+00'), 0, 'the engine runs and does nothing when there are no circles');
 
 select * from finish();
 rollback;

@@ -26,7 +26,14 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
   },
   web: { favicon: './assets/favicon.png' },
-  plugins: ['expo-sqlite', ['expo-build-properties', { android: { usesCleartextTraffic: e2e } }]],
+  plugins: [
+    'expo-sqlite',
+    ['expo-notifications', { color: '#1F5FBF' }],
+    ['expo-build-properties', { android: { usesCleartextTraffic: e2e } }],
+  ],
+  // Push tokens need the EAS project id. Set EAS_PROJECT_ID once the Expo account exists
+  // (`eas init`); until then the app runs without push.
+  extra: process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {},
 };
 
 export default config;

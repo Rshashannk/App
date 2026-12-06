@@ -3,6 +3,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(55);
 
+-- Isolation: the engine processes every circle, so start from an empty set (rolled back at the end).
+delete from public.circles;
+
 -- Circle A: parent in Asia/Kolkata, owner and family in America/Chicago, a local backup.
 -- Circle N: parent in America/New_York (DST), owner only, no backup.
 insert into auth.users (id, email, aud, role, is_anonymous) values
