@@ -154,3 +154,95 @@ export function createApi(client: Client) {
 }
 
 export type Api = ReturnType<typeof createApi>;
+
+export type AlertRow = Pick<
+  Database['public']['Tables']['alerts']['Row'],
+  | 'id'
+  | 'local_date'
+  | 'state'
+  | 'claimed_by'
+  | 'claimed_at'
+  | 'outcome'
+  | 'nudged_at'
+  | 'family_alerted_at'
+>;
+
+export interface Delivery {
+  name: string;
+  role: Database['public']['Enums']['member_role'];
+  status: 'delivered' | 'sent' | 'sending' | 'notifications_off' | 'failed';
+}
+
+/** Alert actions: the open missed-check-in alert, "I'll call", the outcome, the test alert. */
+export function createAlertApi(client: Client) {
+  return {
+    async openAlert(circleId: string): Promise<AlertRow | null> {
+      const { data, error } = await client
+        .from('alerts')
+        .select(
+          'id, local_date, state, claimed_by, claimed_at, outcome, nudged_at, family_alerted_at',
+        )
+        .eq('circle_id', circleId)
+        .eq('kind', 'missed_checkin')
+        .neq('state', 'resolved')
+        .order('local_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw toAppError(error);
+      return data;
+    },
+
+    async claim(alertId: string): Promise<void> {
+      parse(rpcArgs.claim_alert, { p_alert_id: alertId });
+      const { error } = await client.rpc('claim_alert', { p_alert_id: alertId });
+      if (error) throw toAppError(error);
+    },
+
+    async resolve(alertId: string, outcome: 'fine' | 'needs_help'): Promise<void> {
+      parse(rpcArgs.resolve_alert, { p_alert_id: alertId, p_outcome: outcome });
+      const { error } = await client.rpc('resolve_alert', {
+        p_alert_id: alertId,
+        p_outcome: outcome,
+      });
+      if (error) throw toAppError(error);
+    },
+
+    async sendTest(circleId: string): Promise<string> {
+      parse(rpcArgs.send_test_alert, { p_circle_id: circleId });
+      const { data, error } = await client.rpc('send_test_alert', { p_circle_id: circleId });
+      if (error) throw toAppError(error);
+      return data;
+    },
+
+    async deliveries(alertId: string): Promise<Delivery[]> {
+      parse(rpcArgs.alert_deliveries, { p_alert_id: alertId });
+      const { data, error } = await client.rpc('alert_deliveries', { p_alert_id: alertId });
+      if (error) throw toAppError(error);
+      return data.map((d) => ({
+        name: d.display_name,
+        role: d.role,
+        status: isDeliveryStatus(d.status) ? d.status : 'failed',
+      }));
+    },
+
+    async registerPushToken(token: string, platform: 'ios' | 'android'): Promise<void> {
+      const args = { p_token: token, p_platform: platform };
+      parse(rpcArgs.register_push_token, args);
+      const { error } = await client.rpc('register_push_token', args);
+      if (error) throw toAppError(error);
+    },
+  };
+}
+
+export type AlertApi = ReturnType<typeof createAlertApi>;
+
+const DELIVERY_STATUSES: readonly string[] = [
+  'delivered',
+  'sent',
+  'sending',
+  'notifications_off',
+  'failed',
+];
+function isDeliveryStatus(s: string): s is Delivery['status'] {
+  return DELIVERY_STATUSES.includes(s);
+}

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import type { Session } from '@supabase/supabase-js';
 import type { CircleSummary } from '@family-checkin/core';
 import { api, supabase } from './src/lib/supabase';
+import { setUpPush } from './src/lib/push';
 import { Welcome } from './src/screens/Welcome';
 import { EmailSignIn } from './src/screens/EmailSignIn';
 import { CreateCircle } from './src/screens/CreateCircle';
@@ -42,6 +43,14 @@ export default function App() {
     if (userId) void loadCircles();
     else setPath('welcome');
   }, [userId, loadCircles]);
+
+  // Once the user belongs to a circle, register this phone for pushes (nudges and alerts).
+  const inCircle = (circles?.length ?? 0) > 0;
+  useEffect(() => {
+    if (userId && inCircle) {
+      setUpPush().catch(() => undefined); // push is best effort; the feed still works without it
+    }
+  }, [userId, inCircle]);
 
   return (
     <>
@@ -86,7 +95,7 @@ export default function App() {
     }
     const first = circles[0];
     if (!first) return <CreateCircle onCreated={() => void loadCircles()} />;
-    return <FamilyHome circle={first} />;
+    return <FamilyHome circle={first} myUserId={session.user.id} />;
   }
 }
 

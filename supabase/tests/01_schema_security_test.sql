@@ -16,7 +16,7 @@ select is(
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'),
   array['alert_events','alerts','audit_log','checkin_schedules','checkins','circle_members','circles',
-        'device_heartbeats','dose_events','invites','notification_outbox','profiles','push_tokens','reminders'],
+        'device_heartbeats','dose_events','invites','notification_outbox','profiles','push_tickets','push_tokens','reminders'],
   'public holds exactly the designed tables'
 );
 
@@ -41,7 +41,7 @@ select is(
       and has_table_privilege('authenticated', c.oid, 'SELECT')),
   array['alert_events','alerts','audit_log','checkin_schedules','checkins','circle_members','circles',
         'device_heartbeats','dose_events','profiles','push_tokens','reminders'],
-  'invites and notification_outbox are not readable by clients at all'
+  'invites, notification_outbox and push_tickets are not readable by clients at all'
 );
 
 select is(
@@ -66,7 +66,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname)
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  array['check_in','claim_alert','create_circle','create_invite','delete_circle','delete_my_account',
+  array['alert_deliveries','check_in','claim_alert','create_circle','create_invite','delete_circle','delete_my_account',
         'delete_reminder','heartbeat','leave_circle','record_dose','redeem_invite','register_push_token',
         'remove_member','resolve_alert','send_test_alert','set_reminder_paused','update_checkin_schedule',
         'upsert_reminder'],

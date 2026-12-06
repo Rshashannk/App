@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CircleSummary, TodayStatus } from '@family-checkin/core';
-import { api, supabase } from '../lib/supabase';
+import { AppState } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import type { AlertRow, CircleSummary, TodayStatus } from '@family-checkin/core';
+import { alertApi, api, supabase } from '../lib/supabase';
+import { AlertCard } from './AlertCard';
+import { TestAlert } from './TestAlert';
 import { formatTime } from '../lib/device';
 import { errorMessage } from '../lib/messages';
 import { Body, Button, Screen, Title } from '../ui';
 import { t } from '../strings';
 
-export function FamilyHome({ circle }: { circle: CircleSummary }) {
+export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUserId: string }) {
   const [today, setToday] = useState<TodayStatus | null>(null);
+  const [alert, setAlert] = useState<AlertRow | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,14 +20,30 @@ export function FamilyHome({ circle }: { circle: CircleSummary }) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setToday(await api.today(circle.id));
+      const [status, open] = await Promise.all([
+        api.today(circle.id),
+        alertApi.openAlert(circle.id),
+      ]);
+      setToday(status);
+      setAlert(open);
     } catch (e) {
       setError(errorMessage(e));
     }
   }, [circle.id]);
 
+  // Reload when the app comes back to the foreground or a push arrives (alert, claim, resolve).
   useEffect(() => {
     void load();
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void load();
+    });
+    const received = Notifications.addNotificationReceivedListener(() => void load());
+    const opened = Notifications.addNotificationResponseReceivedListener(() => void load());
+    return () => {
+      app.remove();
+      received.remove();
+      opened.remove();
+    };
   }, [load]);
 
   async function getCode() {
@@ -48,6 +69,14 @@ export function FamilyHome({ circle }: { circle: CircleSummary }) {
   return (
     <Screen>
       <Title>{circle.name}</Title>
+      {alert && (
+        <AlertCard
+          alert={alert}
+          parentName={name}
+          myUserId={myUserId}
+          onChange={() => void load()}
+        />
+      )}
       <Body>{t.todayTitle}</Body>
       <Body testID="todayStatus" tone={today?.checkedInAt ? 'ok' : undefined}>
         {status}
@@ -67,6 +96,7 @@ export function FamilyHome({ circle }: { circle: CircleSummary }) {
           {error}
         </Body>
       )}
+      {(circle.role === 'owner' || circle.role === 'family') && <TestAlert circleId={circle.id} />}
       <Button
         testID="signOut"
         label={t.signOut}

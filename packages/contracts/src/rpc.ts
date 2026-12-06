@@ -71,6 +71,7 @@ export const rpcArgs = {
     p_outcome: alertOutcome.exclude(['checked_in_late']),
   }),
   send_test_alert: z.strictObject({ p_circle_id: uuid }),
+  alert_deliveries: z.strictObject({ p_alert_id: uuid }),
   remove_member: z.strictObject({ p_circle_id: uuid, p_user_id: uuid }),
   leave_circle: z.strictObject({ p_circle_id: uuid }),
   delete_circle: z.strictObject({ p_circle_id: uuid }),
@@ -78,4 +79,33 @@ export const rpcArgs = {
 } as const;
 
 export type RpcName = keyof typeof rpcArgs;
+
+/** Result of sending one claimed outbox row (dispatch-push -> outbox_complete). */
+export const outboxResult = z.strictObject({
+  id: uuid,
+  tickets: z
+    .array(z.strictObject({ token: z.string().min(1), ticketId: z.string().min(1) }))
+    .optional(),
+  error: z.string().max(200).nullable().optional(),
+  retryable: z.boolean().optional(),
+  deadTokens: z.array(z.string().min(1)).optional(),
+});
+
+/** One Expo push receipt (check-receipts -> receipts_complete). */
+export const receiptResult = z.strictObject({
+  ticketId: z.string().min(1),
+  status: z.enum(['ok', 'error', 'pending']),
+  error: z.string().max(200).nullable().optional(),
+});
+
+/**
+ * RPCs callable only by the Edge Functions with the service role key. Clients get no EXECUTE grant
+ * (proved in supabase/tests/01_schema_security_test.sql).
+ */
+export const serverRpcArgs = {
+  outbox_claim: z.strictObject({ p_limit: z.number().int().min(1).max(500).optional() }),
+  outbox_complete: z.strictObject({ p_results: z.array(outboxResult) }),
+  receipts_due: z.strictObject({ p_limit: z.number().int().min(1).max(1000).optional() }),
+  receipts_complete: z.strictObject({ p_receipts: z.array(receiptResult) }),
+} as const;
 export type RpcArgs<N extends RpcName> = z.infer<(typeof rpcArgs)[N]>;

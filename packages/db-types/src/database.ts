@@ -51,9 +51,12 @@ export type Database = {
           claimed_at: string | null;
           claimed_by: string | null;
           created_at: string;
+          created_by: string | null;
+          family_alerted_at: string | null;
           id: string;
           kind: Database['public']['Enums']['alert_kind'];
           local_date: string;
+          nudged_at: string | null;
           outcome: Database['public']['Enums']['alert_outcome'] | null;
           resolved_at: string | null;
           state: Database['public']['Enums']['alert_state'];
@@ -65,9 +68,12 @@ export type Database = {
           claimed_at?: string | null;
           claimed_by?: string | null;
           created_at?: string;
+          created_by?: string | null;
+          family_alerted_at?: string | null;
           id?: string;
           kind: Database['public']['Enums']['alert_kind'];
           local_date: string;
+          nudged_at?: string | null;
           outcome?: Database['public']['Enums']['alert_outcome'] | null;
           resolved_at?: string | null;
           state?: Database['public']['Enums']['alert_state'];
@@ -78,9 +84,12 @@ export type Database = {
           claimed_at?: string | null;
           claimed_by?: string | null;
           created_at?: string;
+          created_by?: string | null;
+          family_alerted_at?: string | null;
           id?: string;
           kind?: Database['public']['Enums']['alert_kind'];
           local_date?: string;
+          nudged_at?: string | null;
           outcome?: Database['public']['Enums']['alert_outcome'] | null;
           resolved_at?: string | null;
           state?: Database['public']['Enums']['alert_state'];
@@ -498,6 +507,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_tickets: {
+        Row: {
+          checked_at: string | null;
+          created_at: string;
+          outbox_id: string;
+          receipt: string | null;
+          ticket_id: string;
+          token: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked_at?: string | null;
+          created_at?: string;
+          outbox_id: string;
+          receipt?: string | null;
+          ticket_id: string;
+          token: string;
+          user_id: string;
+        };
+        Update: {
+          checked_at?: string | null;
+          created_at?: string;
+          outbox_id?: string;
+          receipt?: string | null;
+          ticket_id?: string;
+          token?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_tickets_outbox_id_fkey';
+            columns: ['outbox_id'];
+            isOneToOne: false;
+            referencedRelation: 'notification_outbox';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       push_tokens: {
         Row: {
           platform: Database['public']['Enums']['platform'];
@@ -579,6 +627,16 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      alert_deliveries: {
+        Args: { p_alert_id: string };
+        Returns: {
+          display_name: string;
+          role: Database['public']['Enums']['member_role'];
+          status: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+      };
       check_in: {
         Args: {
           p_battery?: number;
@@ -611,6 +669,24 @@ export type Database = {
         Returns: undefined;
       };
       leave_circle: { Args: { p_circle_id: string }; Returns: undefined };
+      outbox_claim: {
+        Args: { p_limit?: number };
+        Returns: {
+          event_type: string;
+          id: string;
+          payload: Json;
+          recipient_user_id: string;
+          tokens: string[];
+        }[];
+      };
+      outbox_complete: { Args: { p_results: Json }; Returns: undefined };
+      receipts_complete: { Args: { p_receipts: Json }; Returns: undefined };
+      receipts_due: {
+        Args: { p_limit?: number };
+        Returns: {
+          ticket_id: string;
+        }[];
+      };
       record_dose: {
         Args: { p_client_id: string; p_reminder_id: string; p_scheduled_for: string };
         Returns: string;

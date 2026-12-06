@@ -1,6 +1,6 @@
 import 'expo-sqlite/localStorage/install';
 import { createClient } from '@supabase/supabase-js';
-import { createApi } from '@family-checkin/core';
+import { createAlertApi, createApi } from '@family-checkin/core';
 import type { Database } from '@family-checkin/db-types';
 import { env } from './env';
 
@@ -15,3 +15,4 @@ export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseKey,
 });
 
 export const api = createApi(supabase);
+export const alertApi = createAlertApi(supabase);
