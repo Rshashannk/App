@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import type { AlertRow, CircleSummary, TodayStatus } from '@family-checkin/core';
-import { alertApi, api, supabase } from '../lib/supabase';
+import {
+  dosesForDay,
+  type AlertRow,
+  type CircleSummary,
+  type DayDose,
+  type TodayStatus,
+} from '@family-checkin/core';
+import { alertApi, api, reminderApi, supabase } from '../lib/supabase';
+import { DoseList } from './DoseList';
+import { RemindersScreen } from './RemindersScreen';
 import { AlertCard } from './AlertCard';
 import { TestAlert } from './TestAlert';
 import { formatTime } from '../lib/device';
@@ -16,6 +24,8 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [doses, setDoses] = useState<DayDose[]>([]);
+  const [managing, setManaging] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -26,6 +36,15 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
       ]);
       setToday(status);
       setAlert(open);
+      if (status.parentTimeZone) {
+        const [reminders, events] = await Promise.all([
+          reminderApi.list(circle.id),
+          reminderApi.doseEvents(circle.id, new Date(Date.now() - 30 * 3_600_000)),
+        ]);
+        setDoses(dosesForDay(reminders, events, status.parentTimeZone, new Date()));
+      } else {
+        setDoses([]);
+      }
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -66,8 +85,22 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
     else status = t.notYet(name);
   }
 
+  const canManage = circle.role === 'owner' || circle.role === 'family';
+  if (managing && today?.today) {
+    return (
+      <RemindersScreen
+        circleId={circle.id}
+        parentToday={today.today}
+        onBack={() => {
+          setManaging(false);
+          void load();
+        }}
+      />
+    );
+  }
+
   return (
-    <Screen>
+    <Screen scroll>
       <Title>{circle.name}</Title>
       {alert && (
         <AlertCard
@@ -81,6 +114,20 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
       <Body testID="todayStatus" tone={today?.checkedInAt ? 'ok' : undefined}>
         {status}
       </Body>
+      {today?.parentTimeZone && (
+        <>
+          <Body>{t.todayDoses}</Body>
+          <DoseList doses={doses} />
+        </>
+      )}
+      {canManage && today?.today && (
+        <Button
+          testID="manageReminders"
+          label={t.remindersTitle}
+          onPress={() => setManaging(true)}
+          kind="secondary"
+        />
+      )}
       <Button testID="refresh" label={t.refresh} onPress={() => void load()} kind="secondary" />
       {(circle.role === 'owner' || circle.role === 'family') && (
         <Button testID="getCode" label={t.getCode} onPress={() => void getCode()} busy={busy} />

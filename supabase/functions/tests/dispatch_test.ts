@@ -8,6 +8,7 @@ import {
 import { checkReceiptsOnce, type ReceiptResult } from '../_shared/receipts.ts';
 import {
   ExpoHttpError,
+  isVisible,
   type ExpoClient,
   type ExpoMessage,
   type ExpoTicket,
@@ -136,13 +137,14 @@ Deno.test('rate limited by Expo: retryable', async () => {
 
 Deno.test('alerts are high priority on the alerts channel; resolved updates are not', () => {
   assertEquals(toMessages(row('a', ['t'], 'family_alert'))[0]?.priority, 'high');
-  assertEquals(toMessages(row('a', ['t'], 'family_alert'))[0]?.channelId, 'alerts');
+  const fam = toMessages(row('a', ['t'], 'family_alert'))[0];
+  assertEquals(isVisible(fam) ? fam.channelId : undefined, 'alerts');
   assertEquals(toMessages(row('a', ['t'], 'alert_resolved'))[0]?.priority, 'default');
 });
 
 Deno.test('notification text and data carry only the parent name and ids', () => {
   const [m] = toMessages(row('a', ['t'], 'family_alert'));
-  assertEquals(m?.title, "Amma hasn't checked in today");
+  assertEquals(isVisible(m) ? m.title : undefined, "Amma hasn't checked in today");
   assertEquals(Object.keys(m?.data ?? {}).sort(), [
     'alertId',
     'circleId',
@@ -176,4 +178,11 @@ Deno.test('receipts: ok, DeviceNotRegistered, and not-ready-yet', async () => {
     { ticketId: 't2', status: 'error', error: 'DeviceNotRegistered' },
     { ticketId: 't3', status: 'pending' },
   ]);
+});
+
+Deno.test('reminder re-sync is a silent data-only push with no text', () => {
+  const [m] = toMessages(row('a', ['t'], 'reminders_changed'));
+  assertEquals(isVisible(m), false);
+  assertEquals(m && '_contentAvailable' in m ? m._contentAvailable : undefined, true);
+  assertEquals(m?.priority, 'high');
 });

@@ -32,7 +32,8 @@ const config: ExpoConfig = {
   web: { favicon: './assets/favicon.png' },
   plugins: [
     'expo-sqlite',
-    ['expo-notifications', { color: '#1F5FBF' }],
+    // Background remote notifications let the silent "reminders changed" push wake the parent's phone.
+    ['expo-notifications', { color: '#1F5FBF', enableBackgroundRemoteNotifications: true }],
     ['expo-build-properties', { android: { usesCleartextTraffic: e2e } }],
   ],
   extra: { eas: { projectId: EAS_PROJECT_ID } },

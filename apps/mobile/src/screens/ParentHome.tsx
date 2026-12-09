@@ -1,45 +1,89 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { randomUUID } from 'expo-crypto';
-import { CheckinQueue, type CircleSummary } from '@family-checkin/core';
-import { api } from '../lib/supabase';
+import {
+  CheckinQueue,
+  DoseQueue,
+  dosesForDay,
+  type CircleSummary,
+  type DayDose,
+  type DoseEventLike,
+} from '@family-checkin/core';
+import { api, reminderApi } from '../lib/supabase';
 import { SqlitePendingStore } from '../lib/pending-store';
+import { SqliteDoseStore, type CachedReminders } from '../lib/reminder-store';
+import { findPushPayload, registerBackgroundResync, syncReminders } from '../lib/reminder-sync';
 import { Body, Button, Screen, Title } from '../ui';
+import { DoseList } from './DoseList';
 import { t } from '../strings';
 
 const RETRY_MS = 30_000;
 
 type Status = 'idle' | 'sent' | 'queued' | 'replaced';
 
-/** One big button. The tap is saved on the phone first, then sent; it retries until it lands. */
+/**
+ * One big button, then today's medicines. Taps and ticks are saved on the phone first, then
+ * sent; they retry until they land. Reminders are scheduled locally so they fire offline.
+ */
 export function ParentHome({ circle }: { circle: CircleSummary }) {
   const queue = useMemo(
     () => new CheckinQueue(new SqlitePendingStore(), (item) => api.checkIn(item), randomUUID),
     [],
   );
+  const doseQueue = useMemo(
+    () => new DoseQueue(new SqliteDoseStore(), (d) => reminderApi.recordDose(d), randomUUID),
+    [],
+  );
   const [status, setStatus] = useState<Status>('idle');
+  const [plan, setPlan] = useState<CachedReminders | null>(null);
+  const [events, setEvents] = useState<DoseEventLike[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const refreshDoses = useCallback(async () => {
+    const synced = await syncReminders(circle.id);
+    setPlan(synced);
+    const server = await reminderApi
+      .doseEvents(circle.id, new Date(Date.now() - 30 * 3_600_000))
+      .catch((): DoseEventLike[] => []);
+    const local = (await doseQueue.pending()).map((p): DoseEventLike => ({
+      reminderId: p.reminderId,
+      scheduledFor: p.scheduledFor,
+      status: 'taken',
+    }));
+    setEvents([...server, ...local]);
+  }, [circle.id, doseQueue]);
 
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);
-    const result = await queue.flush();
+    const [result, doses] = await Promise.all([queue.flush(), doseQueue.flush()]);
     if (result.dropped.some((d) => d.error.kind === 'not_allowed')) setStatus('replaced');
-    else if (result.remaining > 0) {
-      setStatus('queued');
+    else if (result.remaining > 0 || doses.remaining > 0) {
+      if (result.remaining > 0) setStatus('queued');
       timer.current = setTimeout(() => void flush(), RETRY_MS);
     } else if (result.sent.length > 0) setStatus('sent');
-  }, [queue]);
+  }, [queue, doseQueue]);
 
   useEffect(() => {
     void flush();
+    void refreshDoses();
+    registerBackgroundResync().catch(() => undefined);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void flush();
+      if (s === 'active') {
+        void flush();
+        void refreshDoses();
+      }
+    });
+    const pushed = Notifications.addNotificationReceivedListener((n) => {
+      if (findPushPayload(n.request.content.data)?.type === 'reminders_changed')
+        void refreshDoses();
     });
     return () => {
       sub.remove();
+      pushed.remove();
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [flush]);
+  }, [flush, refreshDoses]);
 
   async function tap() {
     await queue.enqueue({ circleId: circle.id });
@@ -47,8 +91,18 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
     await flush();
   }
 
+  async function tick(dose: DayDose) {
+    await doseQueue.enqueue(dose.reminderId, dose.at);
+    await refreshDoses();
+    await flush();
+  }
+
+  const doses: DayDose[] = plan
+    ? dosesForDay(plan.reminders, events, plan.timeZone, new Date())
+    : [];
+
   return (
-    <Screen>
+    <Screen scroll>
       <Title>{circle.name}</Title>
       {status === 'replaced' ? (
         <Body tone="error" testID="deviceReplaced">
@@ -63,6 +117,12 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
         </Body>
       )}
       {status === 'queued' && <Body testID="checkinQueued">{t.savedOffline}</Body>}
+      {doses.length > 0 && (
+        <>
+          <Title>{t.todayDoses}</Title>
+          <DoseList doses={doses} onTick={(d) => void tick(d)} />
+        </>
+      )}
     </Screen>
   );
 }

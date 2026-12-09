@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { dispatchOnce } from '../_shared/dispatch.ts';
 import { checkReceiptsOnce } from '../_shared/receipts.ts';
 import { outboxDeps, receiptDeps } from '../_shared/db-deps.ts';
-import { createExpoClient, type ExpoMessage } from '../_shared/expo.ts';
+import { createExpoClient, isVisible, type ExpoMessage } from '../_shared/expo.ts';
 
 const API_URL = Deno.env.get('SUPABASE_URL') ?? 'http://127.0.0.1:54321';
 const DB_URL =
@@ -117,7 +117,7 @@ Deno.test({
       );
       const mine = received.filter((m) => m.to === liveToken || m.to === deadToken);
       assertEquals(
-        mine.map((m) => m.title),
+        mine.map((m) => (isVisible(m) ? m.title : '')),
         ["Amma hasn't checked in today", "Amma hasn't checked in today"],
       );
       assertEquals(mine[0]?.priority, 'high');

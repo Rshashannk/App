@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { CircleSummary } from '@family-checkin/core';
 import { api, supabase } from './src/lib/supabase';
 import { setUpPush } from './src/lib/push';
+import { clearLocalReminders } from './src/lib/reminder-sync';
 import { Welcome } from './src/screens/Welcome';
 import { EmailSignIn } from './src/screens/EmailSignIn';
 import { CreateCircle } from './src/screens/CreateCircle';
@@ -24,7 +25,11 @@ export default function App() {
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      // A signed-out phone must not keep ringing another person's reminders.
+      if (event === 'SIGNED_OUT') void clearLocalReminders().catch(() => undefined);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 

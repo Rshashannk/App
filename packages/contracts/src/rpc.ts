@@ -42,7 +42,7 @@ export const rpcArgs = {
   }),
   upsert_reminder: z.strictObject({
     p_circle_id: uuid,
-    p_reminder_id: uuid.nullable(),
+    p_reminder_id: uuid, // client-generated for a new reminder, so a retried save is idempotent
     p_kind: reminderKind,
     p_title: z.string().trim().min(1).max(120),
     p_rule: reminderRule,

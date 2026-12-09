@@ -29,6 +29,11 @@ export async function setUpPush(): Promise<PushSetup> {
       sound: 'default',
       vibrationPattern: [0, 400, 200, 400],
     });
+    await Notifications.setNotificationChannelAsync('reminders', {
+      name: 'Reminders',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
+    });
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Updates',
       importance: Notifications.AndroidImportance.DEFAULT,

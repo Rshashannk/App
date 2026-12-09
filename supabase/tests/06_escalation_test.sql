@@ -58,43 +58,43 @@ create function pg_temp.recipients(p_alert uuid, p_type text) returns text[] lan
 $$;
 
 -- ============================================================ Day 1: full escalation (Kolkata)
--- 12:00 IST on 2026-12-10 is 06:30 UTC.
-select is(engine.escalation_tick('2026-12-10 06:29:59+00'), 0, 'nothing happens before the deadline');
-select is(pg_temp.alert_a('2026-12-10'), null, 'no alert row before the deadline');
+-- 12:00 IST on 2026-11-10 is 06:30 UTC.
+select is(engine.escalation_tick('2026-11-10 06:29:59+00'), 0, 'nothing happens before the deadline');
+select is(pg_temp.alert_a('2026-11-10'), null, 'no alert row before the deadline');
 
-select is(engine.escalation_tick('2026-12-10 06:30+00'), 1, 'deadline passed without a check-in: one transition');
-select is((pg_temp.alert_a('2026-12-10')).state::text, 'parent_nudged', 'the parent is nudged first');
-select is(pg_temp.recipients((pg_temp.alert_a('2026-12-10')).id, 'checkin_nudge'), array['Amma'],
+select is(engine.escalation_tick('2026-11-10 06:30+00'), 1, 'deadline passed without a check-in: one transition');
+select is((pg_temp.alert_a('2026-11-10')).state::text, 'parent_nudged', 'the parent is nudged first');
+select is(pg_temp.recipients((pg_temp.alert_a('2026-11-10')).id, 'checkin_nudge'), array['Amma'],
   'the nudge goes to the parent only');
-select is(engine.escalation_tick('2026-12-10 06:31+00'), 0, 'a second tick changes nothing (idempotent)');
+select is(engine.escalation_tick('2026-11-10 06:31+00'), 0, 'a second tick changes nothing (idempotent)');
 select is((select count(*)::int from public.notification_outbox
-            where alert_id = (pg_temp.alert_a('2026-12-10')).id), 1, 'and queues nothing twice');
+            where alert_id = (pg_temp.alert_a('2026-11-10')).id), 1, 'and queues nothing twice');
 
-select is(engine.escalation_tick('2026-12-10 07:29:59+00'), 0, 'family is not alerted before +60 min');
-select is(engine.escalation_tick('2026-12-10 07:30+00'), 1, 'family is alerted at +60 min');
-select is((pg_temp.alert_a('2026-12-10')).state::text, 'family_alerted', 'state is family_alerted');
-select is(pg_temp.recipients((pg_temp.alert_a('2026-12-10')).id, 'family_alert'), array['Priya', 'Ravi'],
+select is(engine.escalation_tick('2026-11-10 07:29:59+00'), 0, 'family is not alerted before +60 min');
+select is(engine.escalation_tick('2026-11-10 07:30+00'), 1, 'family is alerted at +60 min');
+select is((pg_temp.alert_a('2026-11-10')).state::text, 'family_alerted', 'state is family_alerted');
+select is(pg_temp.recipients((pg_temp.alert_a('2026-11-10')).id, 'family_alert'), array['Priya', 'Ravi'],
   'the alert goes to the owner and family, not the parent or the backup');
 select is((select next_attempt_at from public.notification_outbox o
-            where o.alert_id = (pg_temp.alert_a('2026-12-10')).id and o.event_type = 'family_alert'
+            where o.alert_id = (pg_temp.alert_a('2026-11-10')).id and o.event_type = 'family_alert'
               and o.recipient_user_id = '00000000-0000-0000-0000-00000000000a'),
-  '2026-12-10 07:30+00'::timestamptz, 'a family alert ignores quiet hours (sent at once)');
+  '2026-11-10 07:30+00'::timestamptz, 'a family alert ignores quiet hours (sent at once)');
 select is((select count(*)::int from public.notification_outbox o
-            where o.alert_id = (pg_temp.alert_a('2026-12-10')).id
+            where o.alert_id = (pg_temp.alert_a('2026-11-10')).id
               and (o.payload - array['v', 'type', 'circleId', 'alertId', 'parentName']) <> '{}'::jsonb), 0,
   'push payloads carry only type, ids and the parent''s name (no health data)');
 select is((select payload ->> 'parentName' from public.notification_outbox o
-            where o.alert_id = (pg_temp.alert_a('2026-12-10')).id and o.event_type = 'family_alert' limit 1),
+            where o.alert_id = (pg_temp.alert_a('2026-11-10')).id and o.event_type = 'family_alert' limit 1),
   'Amma', 'the payload names the parent');
 
 select pg_temp.act('00000000-0000-0000-0000-00000000000b');
 select is((select count(*)::int from public.alerts), 0, 'the backup cannot see the alert before being alerted');
 reset role;
 
-select is(engine.escalation_tick('2026-12-10 07:59:59+00'), 0, 'the backup is not alerted before +30 min');
-select is(engine.escalation_tick('2026-12-10 08:00+00'), 1, 'nobody said "I''ll call" in 30 min: backup alerted');
-select is((pg_temp.alert_a('2026-12-10')).state::text, 'backup_alerted', 'state is backup_alerted');
-select is(pg_temp.recipients((pg_temp.alert_a('2026-12-10')).id, 'backup_check'), array['Neighbour'],
+select is(engine.escalation_tick('2026-11-10 07:59:59+00'), 0, 'the backup is not alerted before +30 min');
+select is(engine.escalation_tick('2026-11-10 08:00+00'), 1, 'nobody said "I''ll call" in 30 min: backup alerted');
+select is((pg_temp.alert_a('2026-11-10')).state::text, 'backup_alerted', 'state is backup_alerted');
+select is(pg_temp.recipients((pg_temp.alert_a('2026-11-10')).id, 'backup_check'), array['Neighbour'],
   'the backup gets "please check on them"');
 
 select pg_temp.act('00000000-0000-0000-0000-00000000000b');
@@ -104,27 +104,27 @@ select lives_ok(format('select public.claim_alert(%L)', (select id from public.a
 select lives_ok(format('select public.claim_alert(%L)', (select id from public.alerts limit 1)),
   'claiming twice is a harmless retry');
 reset role;
-select is((pg_temp.alert_a('2026-12-10')).state::text, 'claimed', 'state is claimed');
-select is(pg_temp.recipients((pg_temp.alert_a('2026-12-10')).id, 'alert_claimed'), array['Priya', 'Ravi'],
+select is((pg_temp.alert_a('2026-11-10')).state::text, 'claimed', 'state is claimed');
+select is(pg_temp.recipients((pg_temp.alert_a('2026-11-10')).id, 'alert_claimed'), array['Priya', 'Ravi'],
   'everyone else hears who is calling');
 
 select pg_temp.act('00000000-0000-0000-0000-00000000000f');
-select throws_ok(format('select public.claim_alert(%L)', (pg_temp.alert_a('2026-12-10')).id),
+select throws_ok(format('select public.claim_alert(%L)', (pg_temp.alert_a('2026-11-10')).id),
   '55000', 'alert_not_claimable', 'a claimed alert cannot be claimed by someone else');
-select throws_ok(format('select public.resolve_alert(%L, %L)', (pg_temp.alert_a('2026-12-10')).id, 'checked_in_late'),
+select throws_ok(format('select public.resolve_alert(%L, %L)', (pg_temp.alert_a('2026-11-10')).id, 'checked_in_late'),
   '22023', 'invalid_outcome', 'people record fine or needs help, not checked_in_late');
-select lives_ok(format('select public.resolve_alert(%L, %L)', (pg_temp.alert_a('2026-12-10')).id, 'fine'),
+select lives_ok(format('select public.resolve_alert(%L, %L)', (pg_temp.alert_a('2026-11-10')).id, 'fine'),
   'family records "they''re fine"');
 reset role;
-select is((pg_temp.alert_a('2026-12-10')).outcome::text, 'fine', 'the outcome is recorded');
-select is(pg_temp.recipients((pg_temp.alert_a('2026-12-10')).id, 'alert_resolved'), array['Neighbour', 'Ravi'],
+select is((pg_temp.alert_a('2026-11-10')).outcome::text, 'fine', 'the outcome is recorded');
+select is(pg_temp.recipients((pg_temp.alert_a('2026-11-10')).id, 'alert_resolved'), array['Neighbour', 'Ravi'],
   'the others hear it is resolved');
 select ok((select next_attempt_at > now() from public.notification_outbox o
-            where o.alert_id = (pg_temp.alert_a('2026-12-10')).id and o.event_type = 'alert_resolved'
+            where o.alert_id = (pg_temp.alert_a('2026-11-10')).id and o.event_type = 'alert_resolved'
               and o.recipient_user_id = '00000000-0000-0000-0000-00000000000a'),
   'a non-urgent "resolved: fine" waits for the end of quiet hours');
 select is((select array_agg(to_state::text order by id) from public.alert_events
-            where alert_id = (pg_temp.alert_a('2026-12-10')).id),
+            where alert_id = (pg_temp.alert_a('2026-11-10')).id),
   array['parent_nudged', 'family_alerted', 'backup_alerted', 'claimed', 'resolved'],
   'every transition is in the append-only history');
 
@@ -134,21 +134,21 @@ select throws_ok(format('select public.claim_alert(%L)', (select id from public.
   '42501', 'not_allowed', 'the parent cannot claim their own alert');
 reset role;
 select pg_temp.act('00000000-0000-0000-0000-0000000000ee');
-select throws_ok(format('select public.resolve_alert(%L, %L)', (pg_temp.alert_a('2026-12-10')).id, 'fine'),
+select throws_ok(format('select public.resolve_alert(%L, %L)', (pg_temp.alert_a('2026-11-10')).id, 'fine'),
   '42501', 'not_allowed', 'an outsider cannot resolve an alert');
 reset role;
 
 -- ============================================================ Day 2: late check-in auto-resolves
-select engine.escalation_tick('2026-12-11 06:30+00');
-select engine.escalation_tick('2026-12-11 07:30+00');
+select engine.escalation_tick('2026-11-11 06:30+00');
+select engine.escalation_tick('2026-11-11 07:30+00');
 insert into public.checkins (circle_id, local_date, checked_at_device, client_id, created_by)
-values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-12-11', '2026-12-11 07:40+00', gen_random_uuid(),
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-11-11', '2026-11-11 07:40+00', gen_random_uuid(),
         '00000000-0000-0000-0000-00000000000c');
-select is(engine.escalation_tick('2026-12-11 07:41+00'), 1, 'the engine notices a late check-in');
-select is((pg_temp.alert_a('2026-12-11')).outcome::text, 'checked_in_late', 'and resolves the alert as checked in late');
-select is(pg_temp.recipients((pg_temp.alert_a('2026-12-11')).id, 'alert_resolved'), array['Priya', 'Ravi'],
+select is(engine.escalation_tick('2026-11-11 07:41+00'), 1, 'the engine notices a late check-in');
+select is((pg_temp.alert_a('2026-11-11')).outcome::text, 'checked_in_late', 'and resolves the alert as checked in late');
+select is(pg_temp.recipients((pg_temp.alert_a('2026-11-11')).id, 'alert_resolved'), array['Priya', 'Ravi'],
   'the alerted family hears it is fine');
-select is(engine.escalation_tick('2026-12-11 08:30+00'), 0, 'a resolved alert never escalates to the backup');
+select is(engine.escalation_tick('2026-11-11 08:30+00'), 0, 'a resolved alert never escalates to the backup');
 
 -- Check-in through the RPC resolves today's open alert in the same transaction.
 insert into public.alerts (circle_id, local_date, kind, state, nudged_at, family_alerted_at)
@@ -162,10 +162,10 @@ select is((pg_temp.alert_a((now() at time zone 'Asia/Kolkata')::date)).outcome::
 
 -- An on-time check-in means no alert at all.
 insert into public.checkins (circle_id, local_date, checked_at_device, client_id, created_by)
-values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-12-12', '2026-12-12 05:00+00', gen_random_uuid(),
+values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-11-12', '2026-11-12 05:00+00', gen_random_uuid(),
         '00000000-0000-0000-0000-00000000000c');
-select engine.escalation_tick('2026-12-12 09:00+00');
-select is(pg_temp.alert_a('2026-12-12'), null, 'an on-time check-in never creates an alert');
+select engine.escalation_tick('2026-11-12 09:00+00');
+select is(pg_temp.alert_a('2026-11-12'), null, 'an on-time check-in never creates an alert');
 
 -- ============================================================ New York: DST and no backups
 -- (Ticks here also process circle A, so these checks look at circle D's alert rows only.)

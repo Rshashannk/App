@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,8 +19,24 @@ export const colors = {
   error: '#B3261E',
 };
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, scroll }: { children: ReactNode; scroll?: boolean }) {
+  if (scroll)
+    return (
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.screen}>
+        {children}
+      </ScrollView>
+    );
   return <View style={styles.screen}>{children}</View>;
+}
+
+/** A row in a list: text on the left, an optional action on the right. */
+export function Row(props: { children: ReactNode; action?: ReactNode; testID?: string }) {
+  return (
+    <View testID={props.testID} style={styles.row}>
+      <View style={styles.rowText}>{props.children}</View>
+      {props.action}
+    </View>
+  );
 }
 
 export function Title({ children }: { children: ReactNode }) {
@@ -107,7 +124,17 @@ export function Field(props: TextInputProps & { label: string; testID: string })
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, padding: 24, paddingTop: 72, gap: 16 },
+  screen: { flexGrow: 1, backgroundColor: colors.bg, padding: 24, paddingTop: 72, gap: 16 },
+  scroll: { flex: 1, backgroundColor: colors.bg },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E4E6EC',
+  },
+  rowText: { flex: 1, gap: 2 },
   title: { fontSize: 28, fontWeight: '700', color: colors.text },
   body: { fontSize: 18, lineHeight: 26, color: colors.text },
   error: { color: colors.error },
