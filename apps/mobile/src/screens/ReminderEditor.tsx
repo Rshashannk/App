@@ -6,6 +6,15 @@ import { reminderApi } from '../lib/supabase';
 import { errorMessage } from '../lib/messages';
 import { Body, Button, Field, Screen, Title } from '../ui';
 import { t } from '../strings';
+import { describeRule } from './reminder-text';
+
+/** A spoken reminder, already answered on the voice screen, waiting for the last check. */
+export interface VoiceResult {
+  heard: string;
+  kind: ReminderKind;
+  title: string | null;
+  rule: ReminderRule;
+}
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -29,17 +38,22 @@ export function ReminderEditor(props: {
   parentToday: string;
   template?: ReminderTemplate;
   existing?: ReminderRow;
+  draft?: VoiceResult;
   onDone: () => void;
   onBack: () => void;
 }) {
-  const { existing, template } = props;
-  const kind: ReminderKind = existing?.kind ?? template?.kind ?? 'custom';
+  const { existing, template, draft } = props;
+  const kind: ReminderKind = existing?.kind ?? draft?.kind ?? template?.kind ?? 'custom';
   const base: ReminderRule | null =
-    existing?.rule ?? (template ? ruleFromTemplate(template, props.parentToday) : null);
+    existing?.rule ??
+    draft?.rule ??
+    (template ? ruleFromTemplate(template, props.parentToday) : null);
   const isOnce = base?.repeat.type === 'once';
   const needsName = kind === 'medicine' || template?.needsName === true;
 
-  const [title, setTitle] = useState(existing?.title ?? (needsName ? '' : t.kinds[kind]));
+  const [title, setTitle] = useState(
+    existing?.title ?? draft?.title ?? (needsName ? '' : t.kinds[kind]),
+  );
   const [times, setTimes] = useState((base?.times ?? ['09:00']).join(', '));
   const [date, setDate] = useState(base?.startDate ?? props.parentToday);
   const [confirmed, setConfirmed] = useState(false);
@@ -80,6 +94,12 @@ export function ReminderEditor(props: {
   return (
     <Screen scroll>
       <Title>{t.kinds[kind]}</Title>
+      {draft && (
+        <>
+          <Body testID="youSaid">{t.youSaid(draft.heard)}</Body>
+          <Body testID="understood">{`${t.understood} ${describeRule(draft.rule)}`}</Body>
+        </>
+      )}
       <Field
         testID="reminderTitle"
         label={kind === 'medicine' ? t.medicineName : t.reminderName}
