@@ -11,3 +11,7 @@ supabase/.temp/
 coverage/
 ios/
 android/
+
+# Firebase config: supplied to EAS builds as a file env var, never committed
+google-services.json
+GoogleService-Info.plist
