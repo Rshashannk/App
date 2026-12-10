@@ -64,26 +64,34 @@ npx supabase login
 npm run functions:deploy
 ```
 
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to functions automatically.
+`SUPABASE_URL`, `SUPABASE_SECRET_KEYS` and `SUPABASE_PUBLISHABLE_KEYS` are provided to functions automatically
+(the legacy `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` are still read as a fallback).
 Optional: `EXPO_ACCESS_TOKEN` (Edge Functions → Secrets) if push security is turned on in Expo.
 
 ## 4. Turn on the push timer (owner, once)
 
 pg_cron runs the escalation engine every minute from the first migration on. It only calls the Edge
-Functions once Vault holds these two secrets. Run this in the SQL editor, pasting the **service_role**
-key yourself (Project Settings → API Keys; use the legacy `service_role` JWT, which is what the
-functions compare against):
+Functions once Vault holds the project URL and a **secret API key**. Supabase is retiring the
+JWT-based `service_role` key at the end of 2026, so use the new secret key (`sb_secret_...`).
+
+1. Project Settings → API Keys → **Publishable and secret API keys** tab. Copy the `default`
+   secret key (create the keys first if the tab offers **Create new API keys**).
+2. In the SQL editor, paste it yourself (never into chat, an issue or the repo) and run:
 
 ```sql
 select vault.create_secret('https://pwrivhonjycgzvqjfumk.supabase.co', 'project_url');
-select vault.create_secret('<paste the service_role key here>', 'service_role_key');
+select vault.create_secret('<paste the sb_secret_ key here>', 'secret_key');
 ```
 
-Check it worked a minute later:
+The key travels on the `apikey` header. `dispatch-push` and `check-receipts` run with
+`verify_jwt = false` (set in `supabase/config.jsonc`) and check the key themselves
+(`supabase/functions/_shared/auth.ts`). A Vault secret named `service_role_key` (the legacy JWT) still
+works until it is removed: `delete from vault.secrets where name = 'service_role_key';`
+
+Check it worked a minute later (expect 200):
 
 ```sql
-select jobname, status, return_message, start_time
-  from cron.job_run_details order by start_time desc limit 6;
+select status_code, content, created from net._http_response order by created desc limit 4;
 ```
 
 ## 5. App builds (Expo)

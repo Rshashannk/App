@@ -6,8 +6,8 @@ import { isAuthorized, json, serverDeps } from '../_shared/server.ts';
 const BUDGET_MS = 25_000; // stay well inside the Edge Function wall-clock limit
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  const { db, expo, serviceKey } = serverDeps();
-  if (!isAuthorized(req, serviceKey)) return json(401, { error: 'unauthorized' });
+  const { db, expo, keys } = serverDeps();
+  if (!isAuthorized(req, keys)) return json(401, { error: 'unauthorized' });
 
   const started = Date.now();
   const total = { claimed: 0, sent: 0, failed: 0 };

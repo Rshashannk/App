@@ -3,6 +3,7 @@
 // Apple authorization code. Deletion never waits on this: the app deletes the account anyway.
 import { createClient } from '@supabase/supabase-js';
 import { appleConfigFromEnv, revokeAppleCode } from '../_shared/apple.ts';
+import { publishableKey } from '../_shared/auth.ts';
 import { json } from '../_shared/server.ts';
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -11,7 +12,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!cfg) return json(503, { error: 'apple_not_configured' });
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anon = Deno.env.get('SUPABASE_ANON_KEY');
+  const anon = publishableKey((n) => Deno.env.get(n));
   const authHeader = req.headers.get('authorization') ?? '';
   if (!url || !anon || !authHeader.startsWith('Bearer '))
     return json(401, { error: 'unauthorized' });

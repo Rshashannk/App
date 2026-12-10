@@ -470,6 +470,13 @@
     // },
   },
 
+  // pg_cron calls these with a secret API key on the `apikey` header, which the gateway's JWT
+  // check cannot read; each function checks the key itself (supabase/functions/_shared/auth.ts).
+  "functions": {
+    "dispatch-push": { "verify_jwt": false },
+    "check-receipts": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
