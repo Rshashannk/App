@@ -1,0 +1,51 @@
+name: Nightly encrypted backup
+
+# Dumps the hosted database's data every night, encrypted to an age public key, and keeps it as a
+# 7-day workflow artifact. Only the public key lives in GitHub; the private key stays offline with
+# the owner (docs/operations/backup-and-restore.md). Skips cleanly until the secrets are set.
+on:
+  schedule:
+    - cron: '30 20 * * *' # 20:30 UTC = 02:00 IST, 15:30 US Eastern
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: ${{ secrets.BACKUP_DB_URL }}
+      AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$AGE_RECIPIENT" ]; then
+            echo "::warning::Backup skipped: set secret BACKUP_DB_URL and variable BACKUP_AGE_RECIPIENT (docs/operations/backup-and-restore.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install age
+        if: steps.config.outputs.ready == 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q age
+      - name: Dump and encrypt
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          echo "::add-mask::$DB_URL"
+          scripts/backup/backup.sh backup-out
+      - name: Keep for 7 days
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-checkin-backup-${{ github.run_id }}
+          path: backup-out/
+          retention-days: 7
+          if-no-files-found: error

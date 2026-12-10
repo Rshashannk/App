@@ -4,6 +4,7 @@ export type AppErrorKind =
   | 'not_authenticated'
   | 'not_allowed'
   | 'sign_in_required'
+  | 'consent_required'
   | 'too_many_attempts'
   | 'already_member'
   | 'invalid_input'
@@ -35,6 +36,7 @@ export function toAppError(error: PostgrestLikeError | null | undefined): AppErr
   if (code === 'PT429') return new AppError('too_many_attempts', message);
   if (code === '42501') {
     if (message.includes('sign_in_required')) return new AppError('sign_in_required', message);
+    if (message.includes('consent_required')) return new AppError('consent_required', message);
     if (message.includes('not_authenticated')) return new AppError('not_authenticated', message);
     return new AppError('not_allowed', message);
   }

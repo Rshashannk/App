@@ -23,8 +23,17 @@ import { errorMessage } from '../lib/messages';
 import { Body, Button, Screen, Title } from '../ui';
 import { currentLanguage, t } from '../strings';
 import { LanguagePicker } from './LanguagePicker';
+import { PrivacyScreen } from './PrivacyScreen';
 
-export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUserId: string }) {
+export function FamilyHome({
+  circle,
+  myUserId,
+  onLeft,
+}: {
+  circle: CircleSummary;
+  myUserId: string;
+  onLeft: () => void;
+}) {
   const [today, setToday] = useState<TodayStatus | null>(null);
   const [alert, setAlert] = useState<AlertRow | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -33,6 +42,7 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
   const [doses, setDoses] = useState<DayDose[]>([]);
   const [device, setDevice] = useState<ParentDevice | null>(null);
   const [managing, setManaging] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -100,6 +110,8 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
   }
 
   const canManage = circle.role === 'owner' || circle.role === 'family';
+  if (privacy)
+    return <PrivacyScreen circle={circle} onBack={() => setPrivacy(false)} onGone={onLeft} />;
   if (managing && today?.today) {
     return (
       <RemindersScreen
@@ -160,6 +172,12 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
       )}
       {(circle.role === 'owner' || circle.role === 'family') && <TestAlert circleId={circle.id} />}
       <LanguagePicker />
+      <Button
+        testID="privacy"
+        label={t.privacyTitle}
+        onPress={() => setPrivacy(true)}
+        kind="secondary"
+      />
       <Button
         testID="signOut"
         label={t.signOut}

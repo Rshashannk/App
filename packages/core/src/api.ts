@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 import {
+  CONSENT_VERSION,
   reminderRule,
   rpcArgs,
   type Locale,
@@ -135,6 +136,46 @@ export function createApi(client: Client) {
     },
 
     /** The family feed for one circle: has the parent checked in today, in the parent's day? */
+    /** Records that this person agreed to the current privacy notice, on their own device. */
+    async recordConsent(): Promise<void> {
+      const args = { p_version: CONSENT_VERSION };
+      parse(rpcArgs.record_consent, args);
+      const { error } = await client.rpc('record_consent', args);
+      if (error) throw toAppError(error);
+    },
+
+    /** Everything this person can take with them, as one JSON document. */
+    async exportMyData(): Promise<unknown> {
+      const { data, error } = await client.rpc('export_my_data');
+      if (error) throw toAppError(error);
+      return data;
+    },
+
+    async leaveCircle(circleId: string): Promise<void> {
+      const { error } = await client.rpc('leave_circle', { p_circle_id: circleId });
+      if (error) throw toAppError(error);
+    },
+
+    async removeMember(circleId: string, userId: string): Promise<void> {
+      const { error } = await client.rpc('remove_member', {
+        p_circle_id: circleId,
+        p_user_id: userId,
+      });
+      if (error) throw toAppError(error);
+    },
+
+    async deleteCircle(circleId: string): Promise<void> {
+      const { error } = await client.rpc('delete_circle', { p_circle_id: circleId });
+      if (error) throw toAppError(error);
+    },
+
+    /** Deletes the account and every piece of this person's data. Cannot be undone. */
+    async deleteMyAccount(): Promise<void> {
+      const { error } = await client.rpc('delete_my_account');
+      if (error) throw toAppError(error);
+      await client.auth.signOut({ scope: 'local' });
+    },
+
     /** The parent phone says it is alive: on open, on foreground and after a check-in. */
     async heartbeat(input: {
       circleId: string;

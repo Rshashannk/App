@@ -108,7 +108,7 @@ export default function App() {
 
     const isAnonymous = session.user.is_anonymous === true;
     const parentCircle = circles.find((c) => c.role === 'parent');
-    if (parentCircle) return <ParentHome circle={parentCircle} />;
+    if (parentCircle) return <ParentHome circle={parentCircle} onLeft={() => void loadCircles()} />;
     if (isAnonymous) {
       // A parent device that is not (or no longer) in a circle: join with a new code.
       return (
@@ -120,7 +120,9 @@ export default function App() {
     }
     const first = circles[0];
     if (!first) return <CreateCircle onCreated={() => void loadCircles()} />;
-    return <FamilyHome circle={first} myUserId={session.user.id} />;
+    return (
+      <FamilyHome circle={first} myUserId={session.user.id} onLeft={() => void loadCircles()} />
+    );
   }
 }
 

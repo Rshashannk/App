@@ -9,4 +9,14 @@ if (!url || !key) {
   );
 }
 
-export const env = { supabaseUrl: url, supabaseKey: key } as const;
+// Privacy contact (grievance officer) and the published policy. Required for store releases
+// (docs/operations/privacy.md); optional in development builds.
+const privacyEmail = process.env.EXPO_PUBLIC_PRIVACY_EMAIL ?? null;
+const privacyUrl = process.env.EXPO_PUBLIC_PRIVACY_URL ?? null;
+
+export const env = {
+  supabaseUrl: url,
+  supabaseKey: key,
+  privacyEmail: privacyEmail || null,
+  privacyUrl: privacyUrl || null,
+} as const;

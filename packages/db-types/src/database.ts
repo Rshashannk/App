@@ -285,6 +285,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      consents: {
+        Row: {
+          accepted_at: string;
+          user_id: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          user_id: string;
+          version: string;
+        };
+        Update: {
+          accepted_at?: string;
+          user_id?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
       device_heartbeats: {
         Row: {
           app_version: string;
@@ -659,6 +678,7 @@ export type Database = {
       delete_circle: { Args: { p_circle_id: string }; Returns: undefined };
       delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_reminder: { Args: { p_reminder_id: string }; Returns: undefined };
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json };
       heartbeat: {
         Args: {
           p_app_version: string;
@@ -688,6 +708,7 @@ export type Database = {
           ticket_id: string;
         }[];
       };
+      record_consent: { Args: { p_version: string }; Returns: undefined };
       record_dose: {
         Args: { p_client_id: string; p_reminder_id: string; p_scheduled_for: string };
         Returns: string;

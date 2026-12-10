@@ -19,6 +19,7 @@ import { Body, Button, Screen, Title } from '../ui';
 import { DoseList } from './DoseList';
 import { t } from '../strings';
 import { LanguagePicker } from './LanguagePicker';
+import { PrivacyScreen } from './PrivacyScreen';
 
 const RETRY_MS = 30_000;
 
@@ -28,7 +29,7 @@ type Status = 'idle' | 'sent' | 'queued' | 'replaced';
  * One big button, then today's medicines. Taps and ticks are saved on the phone first, then
  * sent; they retry until they land. Reminders are scheduled locally so they fire offline.
  */
-export function ParentHome({ circle }: { circle: CircleSummary }) {
+export function ParentHome({ circle, onLeft }: { circle: CircleSummary; onLeft: () => void }) {
   const queue = useMemo(
     () => new CheckinQueue(new SqlitePendingStore(), (item) => api.checkIn(item), randomUUID),
     [],
@@ -38,6 +39,7 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
     [],
   );
   const [status, setStatus] = useState<Status>('idle');
+  const [privacy, setPrivacy] = useState(false);
   const [plan, setPlan] = useState<CachedReminders | null>(null);
   const [events, setEvents] = useState<DoseEventLike[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,6 +107,9 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
     ? dosesForDay(plan.reminders, events, plan.timeZone, new Date())
     : [];
 
+  if (privacy)
+    return <PrivacyScreen circle={circle} large onBack={() => setPrivacy(false)} onGone={onLeft} />;
+
   return (
     <Screen scroll large>
       <Title>{circle.name}</Title>
@@ -128,6 +133,12 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
         </>
       )}
       <LanguagePicker />
+      <Button
+        testID="privacy"
+        label={t.privacyTitle}
+        onPress={() => setPrivacy(true)}
+        kind="secondary"
+      />
     </Screen>
   );
 }
