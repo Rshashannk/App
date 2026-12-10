@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import {
   ageOf,
@@ -13,17 +13,32 @@ import {
   type DayDose,
   type TodayStatus,
 } from '@family-checkin/core';
-import { alertApi, api, reminderApi, supabase } from '../lib/supabase';
+import { alertApi, api, reminderApi } from '../lib/supabase';
 import { DoseList } from './DoseList';
 import { RemindersScreen } from './RemindersScreen';
 import { AlertCard } from './AlertCard';
-import { TestAlert } from './TestAlert';
 import { deviceTimeZone, formatTime } from '../lib/device';
 import { errorMessage } from '../lib/messages';
-import { Body, Button, Screen, Title } from '../ui';
+import {
+  Banner,
+  Button,
+  Card,
+  Heading,
+  Icon,
+  IconButton,
+  NavGroup,
+  NavRow,
+  Screen,
+  Small,
+  StatusHero,
+  Title,
+  colors,
+  type IconName,
+} from '../ui';
+import { space, type Tone } from '../theme';
+import { InviteCard } from './InviteCard';
+import { SettingsScreen } from './SettingsScreen';
 import { currentLanguage, t } from '../strings';
-import { LanguagePicker } from './LanguagePicker';
-import { PrivacyScreen } from './PrivacyScreen';
 
 export function FamilyHome({
   circle,
@@ -36,13 +51,12 @@ export function FamilyHome({
 }) {
   const [today, setToday] = useState<TodayStatus | null>(null);
   const [alert, setAlert] = useState<AlertRow | null>(null);
-  const [code, setCode] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doses, setDoses] = useState<DayDose[]>([]);
   const [device, setDevice] = useState<ParentDevice | null>(null);
   const [managing, setManaging] = useState(false);
-  const [privacy, setPrivacy] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -83,18 +97,6 @@ export function FamilyHome({
     };
   }, [load]);
 
-  async function getCode() {
-    setBusy(true);
-    setError(null);
-    try {
-      setCode(await api.createInvite(circle.id, 'parent'));
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const name = today?.parentName ?? circle.name;
   let status = '';
   if (today) {
@@ -110,8 +112,15 @@ export function FamilyHome({
   }
 
   const canManage = circle.role === 'owner' || circle.role === 'family';
-  if (privacy)
-    return <PrivacyScreen circle={circle} onBack={() => setPrivacy(false)} onGone={onLeft} />;
+  if (settings)
+    return (
+      <SettingsScreen
+        circle={circle}
+        parentName={name}
+        onBack={() => setSettings(false)}
+        onLeft={onLeft}
+      />
+    );
   if (managing && today?.today) {
     return (
       <RemindersScreen
@@ -125,9 +134,34 @@ export function FamilyHome({
     );
   }
 
+  const joined = today?.parentName != null;
+  const hero: { tone: Tone; icon: IconName } =
+    !today || !joined
+      ? { tone: 'info', icon: 'phone-portrait-outline' }
+      : today.checkedInAt
+        ? { tone: 'ok', icon: 'checkmark' }
+        : { tone: 'warn', icon: 'time-outline' };
+
   return (
-    <Screen scroll>
-      <Title>{circle.name}</Title>
+    <Screen
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        void load().finally(() => setRefreshing(false));
+      }}
+    >
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          <Small>{t.todayTitle}</Small>
+          <Title>{circle.name}</Title>
+        </View>
+        <IconButton
+          testID="settings"
+          icon="settings-outline"
+          label={t.settingsTitle}
+          onPress={() => setSettings(true)}
+        />
+      </View>
       {alert && (
         <AlertCard
           alert={alert}
@@ -136,53 +170,54 @@ export function FamilyHome({
           onChange={() => void load()}
         />
       )}
-      <Body>{t.todayTitle}</Body>
-      <Body testID="todayStatus" tone={today?.checkedInAt ? 'ok' : undefined}>
-        {status}
-      </Body>
+      {today && (
+        <StatusHero
+          tone={hero.tone}
+          icon={hero.icon}
+          testID="todayStatus"
+          detail={joined ? <DeviceLine name={name} device={device} /> : undefined}
+        >
+          {status}
+        </StatusHero>
+      )}
+      {today && !joined && canManage && <InviteCard circleId={circle.id} parentName={name} />}
       {today?.parentTimeZone && (
         <>
-          <Body>{t.todayDoses}</Body>
-          <DoseList doses={doses} />
-        </>
-      )}
-      {canManage && today?.today && (
-        <Button
-          testID="manageReminders"
-          label={t.remindersTitle}
-          onPress={() => setManaging(true)}
-          kind="secondary"
-        />
-      )}
-      {today?.parentName && <DeviceLine name={name} device={device} />}
-      <Button testID="refresh" label={t.refresh} onPress={() => void load()} kind="secondary" />
-      {(circle.role === 'owner' || circle.role === 'family') && (
-        <Button testID="getCode" label={t.getCode} onPress={() => void getCode()} busy={busy} />
-      )}
-      {code && (
-        <>
-          <Body testID="inviteCode">{code}</Body>
-          <Body>{t.codeHelp}</Body>
+          <Heading>{t.todayDoses}</Heading>
+          <Card>
+            <DoseList doses={doses} />
+          </Card>
         </>
       )}
       {error && (
-        <Body tone="error" testID="error">
+        <Banner tone="error" testID="error">
           {error}
-        </Body>
+        </Banner>
       )}
-      {(circle.role === 'owner' || circle.role === 'family') && <TestAlert circleId={circle.id} />}
-      <LanguagePicker />
+      <NavGroup>
+        {canManage && today?.today && (
+          <NavRow
+            testID="manageReminders"
+            icon="alarm-outline"
+            label={t.remindersTitle}
+            detail={t.manageRemindersHint}
+            onPress={() => setManaging(true)}
+          />
+        )}
+        <NavRow
+          testID="openSettings"
+          icon="settings-outline"
+          label={t.settingsTitle}
+          detail={t.settingsHint}
+          onPress={() => setSettings(true)}
+        />
+      </NavGroup>
       <Button
-        testID="privacy"
-        label={t.privacyTitle}
-        onPress={() => setPrivacy(true)}
-        kind="secondary"
-      />
-      <Button
-        testID="signOut"
-        label={t.signOut}
-        onPress={() => void supabase.auth.signOut()}
-        kind="secondary"
+        testID="refresh"
+        icon="refresh"
+        label={t.refresh}
+        onPress={() => void load()}
+        kind="quiet"
       />
     </Screen>
   );
@@ -203,7 +238,7 @@ function agoText(age: Age): string {
 
 /** "Phone last seen 5 min ago · Battery 73%", plus a calm note when it looks off or low. */
 function DeviceLine({ name, device }: { name: string; device: ParentDevice | null }) {
-  if (!device) return <Body testID="neverSeen">{t.neverSeen(name)}</Body>;
+  if (!device) return <Small testID="neverSeen">{t.neverSeen(name)}</Small>;
   const now = new Date();
   const seen = new Date(device.lastSeenAt);
   const health = deviceHealth(seen, device.battery, now);
@@ -211,17 +246,37 @@ function DeviceLine({ name, device }: { name: string; device: ParentDevice | nul
     device.battery === null ? t.batteryUnknown : t.battery(Math.round(device.battery * 100));
   return (
     <>
-      <Body testID="lastSeen">{`${t.lastSeen(agoText(ageOf(seen, now)))} · ${battery}`}</Body>
+      <Small testID="lastSeen">{`${t.lastSeen(agoText(ageOf(seen, now)))} · ${battery}`}</Small>
       {health.stale && (
-        <Body tone="error" testID="stalePhone">
+        <Note icon="warning" testID="stalePhone">
           {t.stalePhone(name)}
-        </Body>
+        </Note>
       )}
       {!health.stale && health.lowBattery && (
-        <Body tone="error" testID="lowBattery">
+        <Note icon="battery-dead" testID="lowBattery">
           {t.lowBattery(name)}
-        </Body>
+        </Note>
       )}
     </>
   );
 }
+
+/** A calm warning line inside the status card. */
+function Note({ icon, children, testID }: { icon: IconName; children: string; testID: string }) {
+  return (
+    <View style={styles.note}>
+      <Icon name={icon} color={colors.warn} size={20} />
+      <View style={styles.flex}>
+        <Small tone="warn" testID={testID}>
+          {children}
+        </Small>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  note: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', marginTop: space.xs },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  flex: { flex: 1, gap: 2 },
+});

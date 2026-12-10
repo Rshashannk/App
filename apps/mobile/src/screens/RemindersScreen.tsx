@@ -2,7 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { REMINDER_TEMPLATES, type ReminderRow, type ReminderTemplate } from '@family-checkin/core';
 import { reminderApi } from '../lib/supabase';
 import { errorMessage } from '../lib/messages';
-import { Body, Button, Row, Screen, Title } from '../ui';
+import { StyleSheet, View } from 'react-native';
+import type { ReminderKind } from '@family-checkin/contracts';
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  Icon,
+  NavGroup,
+  NavRow,
+  Pill,
+  Screen,
+  Small,
+  colors,
+  type IconName,
+} from '../ui';
+import { space } from '../theme';
 import { ReminderEditor, type VoiceResult } from './ReminderEditor';
 import { VoiceReminder } from './VoiceReminder';
 import { describeRule } from './reminder-text';
@@ -87,60 +103,110 @@ export function RemindersScreen(props: {
 
   if (mode.kind === 'pick')
     return (
-      <Screen scroll>
-        <Title>{t.pickTemplate}</Title>
-        <Button testID="sayIt" label={t.sayIt} onPress={() => setMode({ kind: 'voice' })} />
-        {REMINDER_TEMPLATES.map((tpl) => (
-          <Button
-            key={tpl.kind}
-            testID={`template-${tpl.kind}`}
-            label={t.kinds[tpl.kind]}
-            onPress={() => setMode({ kind: 'new', template: tpl })}
-            kind="secondary"
-          />
-        ))}
-        <Button testID="back" label={t.back} onPress={() => setMode({ kind: 'list' })} />
+      <Screen title={t.pickTemplate} onBack={() => setMode({ kind: 'list' })}>
+        <Button
+          testID="sayIt"
+          icon="mic"
+          label={t.sayIt}
+          onPress={() => setMode({ kind: 'voice' })}
+        />
+        <NavGroup>
+          {REMINDER_TEMPLATES.map((tpl) => (
+            <NavRow
+              key={tpl.kind}
+              testID={`template-${tpl.kind}`}
+              icon={KIND_ICONS[tpl.kind]}
+              label={t.kinds[tpl.kind]}
+              onPress={() => setMode({ kind: 'new', template: tpl })}
+            />
+          ))}
+        </NavGroup>
       </Screen>
     );
 
   return (
-    <Screen scroll>
-      <Title>{t.remindersTitle}</Title>
-      {items.map((r) => (
-        <Row key={r.id} testID={`reminder-${r.title}`}>
-          <Body>{r.paused ? `${r.title} (${t.paused})` : r.title}</Body>
-          <Body>{describeRule(r.rule)}</Body>
-          <Button
-            testID={`edit-${r.title}`}
-            label={t.editReminder}
-            onPress={() => setMode({ kind: 'edit', reminder: r })}
-            kind="secondary"
-          />
-          <Button
-            testID={`pause-${r.title}`}
-            label={r.paused ? t.resume : t.pause}
-            onPress={() => void act(() => reminderApi.setPaused(r.id, !r.paused))}
-            kind="secondary"
-          />
-          <Button
-            testID={`delete-${r.title}`}
-            label={t.remove}
-            onPress={() => void act(() => reminderApi.remove(r.id))}
-            kind="secondary"
-          />
-        </Row>
-      ))}
+    <Screen title={t.remindersTitle} onBack={props.onBack}>
       <Button
         testID="addReminder"
+        icon="add"
         label={t.addReminder}
         onPress={() => setMode({ kind: 'pick' })}
       />
       {error && (
-        <Body tone="error" testID="error">
+        <Banner tone="error" testID="error">
           {error}
-        </Body>
+        </Banner>
       )}
-      <Button testID="back" label={t.back} onPress={props.onBack} kind="secondary" />
+      {items.length === 0 && <Body muted>{t.noRemindersYet}</Body>}
+      {items.map((r) => (
+        <Card key={r.id} testID={`reminder-${r.title}`}>
+          <View style={styles.head}>
+            <View style={[styles.disc, r.paused && styles.discPaused]}>
+              <Icon name={KIND_ICONS[r.kind]} color={colors.onPrimary} />
+            </View>
+            <View style={styles.flex}>
+              <Body bold>{r.title}</Body>
+              <Small>{describeRule(r.rule)}</Small>
+              {r.paused && <Pill tone="warn" icon="pause" label={t.paused} />}
+            </View>
+          </View>
+          <View style={styles.actions}>
+            <Button
+              testID={`edit-${r.title}`}
+              icon="create-outline"
+              label={t.editReminder}
+              onPress={() => setMode({ kind: 'edit', reminder: r })}
+              kind="secondary"
+              stacked
+            />
+            <Button
+              testID={`pause-${r.title}`}
+              icon={r.paused ? 'play' : 'pause'}
+              label={r.paused ? t.resume : t.pause}
+              onPress={() => void act(() => reminderApi.setPaused(r.id, !r.paused))}
+              kind="secondary"
+              stacked
+            />
+            <Button
+              testID={`delete-${r.title}`}
+              icon="trash-outline"
+              label={t.remove}
+              onPress={() => void act(() => reminderApi.remove(r.id))}
+              kind="danger"
+              stacked
+            />
+          </View>
+        </Card>
+      ))}
     </Screen>
   );
 }
+
+/** One icon per kind, used in the template list and on each reminder card. */
+export const KIND_ICONS: Record<ReminderKind, IconName> = {
+  medicine: 'medkit',
+  water: 'water',
+  walk: 'walk',
+  blood_pressure: 'pulse',
+  sugar: 'water-outline',
+  eye_drops: 'eye',
+  appointment: 'calendar',
+  bill: 'receipt',
+  call_family: 'call',
+  custom: 'notifications',
+};
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  disc: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  discPaused: { backgroundColor: colors.muted },
+  flex: { flex: 1, gap: space.xs },
+  actions: { flexDirection: 'row', gap: space.sm },
+});

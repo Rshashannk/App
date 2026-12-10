@@ -2,6 +2,11 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type { Locale } from '@family-checkin/contracts';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+// Per-weight imports so only the two weights we use are bundled (not the italics).
+import { AtkinsonHyperlegible_400Regular } from '@expo-google-fonts/atkinson-hyperlegible/400Regular';
+import { AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible/700Bold';
 import type { Session } from '@supabase/supabase-js';
 import type { CircleSummary } from '@family-checkin/core';
 import { api, supabase } from './src/lib/supabase';
@@ -13,7 +18,7 @@ import { CreateCircle } from './src/screens/CreateCircle';
 import { FamilyHome } from './src/screens/FamilyHome';
 import { JoinWithCode } from './src/screens/JoinWithCode';
 import { ParentHome } from './src/screens/ParentHome';
-import { Body, Button, Screen } from './src/ui';
+import { Banner, Button, Screen, colors, setFontsLoaded } from './src/ui';
 import { currentLanguage, initLanguage, setLanguage, t } from './src/strings';
 import { LanguageContext } from './src/screens/LanguagePicker';
 
@@ -25,6 +30,12 @@ export default function App() {
   const [path, setPath] = useState<Path>('welcome');
   const [loadError, setLoadError] = useState(false);
   const [lang, setLang] = useState<Locale>(() => initLanguage());
+  // A font that fails to load is not fatal: the system font is used instead.
+  const [fontsReady, fontError] = useFonts({
+    AtkinsonHyperlegible_400Regular,
+    AtkinsonHyperlegible_700Bold,
+  });
+  setFontsLoaded(fontsReady && !fontError);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -74,14 +85,16 @@ export default function App() {
     [lang, userId, inCircle],
   );
 
+  if (!fontsReady && !fontError) return <Loading />;
+
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="dark" />
       <LanguageContext.Provider value={language}>
         {/* Keyed by language so every screen re-renders in the new language at once. */}
         <Fragment key={lang}>{render()}</Fragment>
       </LanguageContext.Provider>
-    </>
+    </SafeAreaProvider>
   );
 
   function render() {
@@ -99,8 +112,13 @@ export default function App() {
     if (loadError) {
       return (
         <Screen>
-          <Body tone="error">{t.networkError}</Body>
-          <Button testID="retry" label={t.refresh} onPress={() => void loadCircles()} />
+          <Banner tone="error">{t.networkError}</Banner>
+          <Button
+            testID="retry"
+            icon="refresh"
+            label={t.refresh}
+            onPress={() => void loadCircles()}
+          />
         </Screen>
       );
     }
@@ -128,8 +146,15 @@ export default function App() {
 
 function Loading() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator size="large" />
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.bg,
+      }}
+    >
+      <ActivityIndicator size="large" color={colors.primary} />
     </View>
   );
 }

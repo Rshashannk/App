@@ -3,7 +3,9 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/messages';
 import { toAppError } from '@family-checkin/core';
-import { Body, Button, Field, Screen, Title } from '../ui';
+import { Banner, Body, Button, Card, Field, Screen } from '../ui';
+import { codeStyle } from './code-style';
+import { radius } from '../theme';
 import { t } from '../strings';
 import {
   availableProviders,
@@ -79,57 +81,69 @@ export function EmailSignIn({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <Screen>
-      <Title>{t.welcomeTitle}</Title>
+    <Screen title={t.welcomeTitle} onBack={onBack}>
       {sentTo === null ? (
         <>
-          {providers.map((p) =>
-            p === 'apple' ? (
-              // Apple's own button: its label is localised by iOS, as Apple's design rules ask.
-              <AppleAuthentication.AppleAuthenticationButton
-                key={p}
-                testID="continueApple"
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-                cornerRadius={12}
-                style={{ height: 56, opacity: social === null ? 1 : 0.5 }}
-                onPress={() => {
-                  if (social === null) void withProvider('apple');
-                }}
-              />
-            ) : (
-              <Button
-                key={p}
-                testID="continueGoogle"
-                label={t.continueGoogle}
-                onPress={() => void withProvider('google')}
-                busy={social === 'google'}
-                disabled={social !== null}
-              />
-            ),
+          {providers.length > 0 && (
+            <Card>
+              {providers.map((p) =>
+                p === 'apple' ? (
+                  // Apple's own button: its label is localised by iOS, as Apple's design rules ask.
+                  <AppleAuthentication.AppleAuthenticationButton
+                    key={p}
+                    testID="continueApple"
+                    buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                    buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                    cornerRadius={radius.md}
+                    style={{ height: 56, opacity: social === null ? 1 : 0.5 }}
+                    onPress={() => {
+                      if (social === null) void withProvider('apple');
+                    }}
+                  />
+                ) : (
+                  <Button
+                    key={p}
+                    testID="continueGoogle"
+                    icon="logo-google"
+                    label={t.continueGoogle}
+                    onPress={() => void withProvider('google')}
+                    busy={social === 'google'}
+                    disabled={social !== null}
+                    kind="secondary"
+                  />
+                ),
+              )}
+            </Card>
           )}
-          {providers.length > 0 && <Body>{t.orEmail}</Body>}
-          <Field
-            testID="email"
-            label={t.email}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            inputMode="email"
-          />
-          <Button
-            testID="sendCode"
-            label={t.sendCode}
-            onPress={() => void send()}
-            busy={busy}
-            disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
-          />
+          {providers.length > 0 && (
+            <Body muted center>
+              {t.orEmail}
+            </Body>
+          )}
+          <Card>
+            <Field
+              testID="email"
+              label={t.email}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              inputMode="email"
+            />
+            <Button
+              testID="sendCode"
+              icon="mail"
+              label={t.sendCode}
+              onPress={() => void send()}
+              busy={busy}
+              disabled={!/^\S+@\S+\.\S+$/.test(email.trim())}
+            />
+          </Card>
         </>
       ) : (
-        <>
-          <Body>{t.codeSent(sentTo)}</Body>
+        <Card>
+          <Banner tone="info">{t.codeSent(sentTo)}</Banner>
           <Field
             testID="emailCode"
             label={t.emailCode}
@@ -139,6 +153,7 @@ export function EmailSignIn({ onBack }: { onBack: () => void }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
+            style={codeStyle}
           />
           <Button
             testID="signIn"
@@ -147,14 +162,23 @@ export function EmailSignIn({ onBack }: { onBack: () => void }) {
             busy={busy}
             disabled={!/^\d{6}$/.test(code.trim())}
           />
-        </>
+          <Button
+            testID="changeEmail"
+            label={t.changeEmail}
+            kind="quiet"
+            onPress={() => {
+              setSentTo(null);
+              setCode('');
+              setError(null);
+            }}
+          />
+        </Card>
       )}
       {error && (
-        <Body tone="error" testID="error">
+        <Banner tone="error" testID="error">
           {error}
-        </Body>
+        </Banner>
       )}
-      <Button testID="back" label={t.back} onPress={onBack} kind="secondary" />
     </Screen>
   );
 }

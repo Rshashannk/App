@@ -1,4 +1,6 @@
-import { Body, Button, Title } from '../ui';
+import { StyleSheet, View } from 'react-native';
+import { Body, Card, Checkbox, Heading, Icon, colors } from '../ui';
+import { space } from '../theme';
 import { t } from '../strings';
 
 /**
@@ -7,17 +9,27 @@ import { t } from '../strings';
  */
 export function ConsentNotice({ agreed, onToggle }: { agreed: boolean; onToggle: () => void }) {
   return (
-    <>
-      <Title>{t.consentTitle}</Title>
+    <Card>
+      <Heading>{t.consentTitle}</Heading>
       {t.consentPoints.map((point) => (
-        <Body key={point}>{`• ${point}`}</Body>
+        <View key={point} style={styles.point}>
+          <Icon name="shield-checkmark" color={colors.primary} />
+          <View style={styles.flex}>
+            <Body>{point}</Body>
+          </View>
+        </View>
       ))}
-      <Button
+      <Checkbox
         testID="consentAgree"
         label={agreed ? t.consentAgreed : t.consentAgree}
-        onPress={onToggle}
-        kind={agreed ? 'primary' : 'secondary'}
+        checked={agreed}
+        onToggle={onToggle}
       />
-    </>
+    </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  point: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  flex: { flex: 1 },
+});

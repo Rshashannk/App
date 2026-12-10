@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { api, supabase } from '../lib/supabase';
 import { appLocale, deviceTimeZone } from '../lib/device';
 import { errorMessage } from '../lib/messages';
-import { Body, Button, Field, Screen, Title } from '../ui';
+import { Banner, Button, Card, Field, Screen } from '../ui';
+import { codeStyle } from './code-style';
 import { t } from '../strings';
 import { ConsentNotice } from './ConsentNotice';
 
@@ -41,38 +42,42 @@ export function JoinWithCode({ onJoined, onBack }: { onJoined: () => void; onBac
   }
 
   return (
-    <Screen scroll large>
-      <Title>{t.joinTitle}</Title>
-      <Field
-        testID="joinCode"
-        label={t.joinCode}
-        value={code}
-        onChangeText={setCode}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        maxLength={6}
-      />
-      <Field
-        testID="parentName"
-        label={t.yourName}
-        value={name}
-        onChangeText={setName}
-        maxLength={80}
-      />
+    <Screen large title={t.joinTitle} onBack={onBack}>
+      <Card>
+        <Field
+          testID="joinCode"
+          label={t.joinCode}
+          value={code}
+          onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          style={codeStyle}
+        />
+        <Field
+          testID="parentName"
+          label={t.yourName}
+          value={name}
+          onChangeText={setName}
+          maxLength={80}
+          autoCapitalize="words"
+        />
+      </Card>
       <ConsentNotice agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
+      {error && (
+        <Banner tone="error" testID="error">
+          {error}
+        </Banner>
+      )}
       <Button
         testID="join"
+        icon="checkmark"
         label={t.join}
         onPress={() => void join()}
         busy={busy}
         disabled={!/^\d{6}$/.test(code.trim()) || !name.trim() || !agreed}
       />
-      {error && (
-        <Body tone="error" testID="error">
-          {error}
-        </Body>
-      )}
-      <Button testID="back" label={t.back} onPress={onBack} kind="secondary" />
     </Screen>
   );
 }
