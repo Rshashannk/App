@@ -226,6 +226,27 @@ describe('walking skeleton (local Supabase)', () => {
     expect(await parentReminders.list(circleId)).toEqual([]);
   });
 
+  it("the parent phone's heartbeat shows up as last seen and battery for the family", async () => {
+    expect(await familyApi.parentDevice(circleId)).toBeNull();
+    const before = Date.now();
+    await parentApi.heartbeat({
+      circleId,
+      battery: 0.42,
+      appVersion: '0.1.0',
+      platform: 'android',
+    });
+    const device = await familyApi.parentDevice(circleId);
+    expect(device).toMatchObject({ battery: 0.42, platform: 'android', appVersion: '0.1.0' });
+    expect(Date.parse(device?.lastSeenAt ?? '')).toBeGreaterThanOrEqual(before - 5_000);
+
+    await parentApi.heartbeat({ circleId, battery: null, appVersion: '0.1.0', platform: 'ios' });
+    expect((await familyApi.parentDevice(circleId))?.battery).toBeNull();
+    await expect(
+      familyApi.heartbeat({ circleId, battery: 0.9, appVersion: '0.1.0', platform: 'ios' }),
+    ).rejects.toMatchObject({ kind: 'not_allowed' });
+    expect(await createApi(outsider).parentDevice(circleId)).toBeNull();
+  });
+
   it('each member keeps their own language', async () => {
     await parentApi.setMyLocale('te');
     await familyApi.setMyLocale('es');
