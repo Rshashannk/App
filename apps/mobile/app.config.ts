@@ -12,12 +12,15 @@ const config: ExpoConfig = {
   slug: 'mobileapp1', // must match the EAS project
   owner: 'shashannks-team',
   version: '0.1.0',
+  // Deep links (familycheckin://auth-callback) bring Google sign-in back to the app.
+  scheme: 'familycheckin',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'app.familycheckin.mobile',
+    usesAppleSignIn: true,
   },
   android: {
     package: 'app.familycheckin.mobile',
@@ -32,6 +35,8 @@ const config: ExpoConfig = {
   web: { favicon: './assets/favicon.png' },
   plugins: [
     'expo-sqlite',
+    'expo-apple-authentication',
+    'expo-web-browser',
     // Background remote notifications let the silent "reminders changed" push wake the parent's phone.
     ['expo-notifications', { color: '#1F5FBF', enableBackgroundRemoteNotifications: true }],
     ['expo-build-properties', { android: { usesCleartextTraffic: e2e } }],

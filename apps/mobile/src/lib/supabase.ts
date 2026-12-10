@@ -11,6 +11,8 @@ export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseKey,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
+    // PKCE: Google sign-in returns a one-time code on our deep link, exchanged for a session here.
+    flowType: 'pkce',
   },
 });
 

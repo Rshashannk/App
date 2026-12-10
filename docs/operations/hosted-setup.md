@@ -27,10 +27,37 @@ No `supabase init` is needed: the repo already has `supabase/`. Linking the CLI
 - Authentication → Email Templates: in **Magic Link** and **Confirm signup**, replace the link with the code,
   using the same text as `supabase/templates/otp.html` (it shows `{{ .Token }}`).
 - Before real families: set up custom SMTP (the built-in sender allows about 2 emails an hour).
+- Authentication → URL Configuration → **Redirect URLs**: add `familycheckin://auth-callback`
+  (Google sign-in returns here). Without it, Google sign-in opens the browser and never comes back.
+
+### Sign in with Google (owner)
+
+1. Google Cloud Console → APIs & Services → OAuth consent screen: app name "Family Check-in",
+   support email, scopes `email`, `profile`, `openid`. Publish it (Testing mode only lets listed testers in).
+2. Credentials → Create credentials → OAuth client ID → **Web application**.
+   Authorized redirect URI: `https://pwrivhonjycgzvqjfumk.supabase.co/auth/v1/callback`.
+3. Supabase → Authentication → Sign In / Providers → **Google**: turn on, paste the Web client ID and
+   secret into the dashboard (never into chat or the repo).
+
+The app opens Google in the system browser (PKCE), so no Android SHA-1 or iOS client ID is needed.
+
+### Sign in with Apple (owner, needs the $99/year Apple Developer account)
+
+1. developer.apple.com → Identifiers → App ID `app.familycheckin.mobile` → enable **Sign in with Apple**.
+2. Keys → new key with **Sign in with Apple** → download the `.p8` (only downloadable once). Note the Key ID
+   and your Team ID.
+3. Supabase → Authentication → Sign In / Providers → **Apple**: turn on, Client IDs =
+   `app.familycheckin.mobile` (native sign-in needs no secret).
+4. Edge Functions → Secrets, for revoking Apple tokens when someone deletes their account
+   (App Store guideline 5.1.1(v)): `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_BUNDLE_ID=app.familycheckin.mobile`,
+   `APPLE_PRIVATE_KEY` (the `.p8` contents). Until these are set, `revoke-apple` answers 503 and the account
+   is still deleted.
+
+Apple is offered only on iPhones (Android shows Google and email), which is what Apple's guideline 4.8 asks.
 
 ## 3. Edge Functions
 
-Deploy `dispatch-push` and `check-receipts` (if the GitHub integration does not deploy them):
+Deploy `dispatch-push`, `check-receipts` and `revoke-apple` (if the GitHub integration does not deploy them):
 
 ```sh
 npx supabase login

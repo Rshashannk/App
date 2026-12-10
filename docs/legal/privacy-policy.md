@@ -16,7 +16,7 @@
 | Data | Why |
 |---|---|
 | Name, time zone, language | to show you to your family and send things at the right time, in your language |
-| Email address (family members), or no account at all (parent phone) | to sign in |
+| Email address (family members), or no account at all (parent phone). If you choose Sign in with Google or Apple, we receive your email and an account ID from them (Apple may give us a private relay address) | to sign in |
 | Check-ins (time, mood), phone battery, last seen | the core purpose: telling your family you're okay, or that the phone may be off |
 | Reminders, medicine names, ticks | reminders your family sets up for you |
 | Push token | to deliver alerts and reminders |
@@ -30,6 +30,7 @@ We do not collect your location, contacts, photos, microphone audio (voice remin
   - Supabase: database and sign-in
   - Expo, Google Firebase Cloud Messaging and Apple Push Notification service: notification delivery
   - Brevo: sign-in emails
+  - Google and Apple: only if you choose to sign in with them. When you delete your account we also ask Apple to revoke our access.
 - Nobody else, unless the law requires it.
 
 ## Your choices and rights

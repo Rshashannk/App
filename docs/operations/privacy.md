@@ -13,7 +13,7 @@
 | Who changed what | `audit_log` | owner, family | no |
 | Push tokens | `push_tokens` | only the person | no |
 | Privacy notice agreement | `consents` | only the person | no |
-| Email address (family) | `auth.users` | Supabase Auth only | no |
+| Email address (family), Google or Apple account ID if used | `auth.users`, `auth.identities` | Supabase Auth only | no |
 
 Pushes carry only the event type, ids and the parent's display name. They never contain health data (packages/contracts/src/push.ts).
 
@@ -36,3 +36,4 @@ Pushes carry only the event type, ids and the parent's display name. They never 
 - [ ] Fill in the Play Console Data safety form and the App Store privacy labels from the table above. Health data is "collected, not shared, not sold". Data is encrypted in transit and deletion is available in the app.
 - [ ] Native-speaker review of the Hindi and Telugu notice text.
 - [ ] Set up the nightly backup secrets and run one real restore drill (docs/operations/backup-and-restore.md).
+- [ ] Set the Apple revoke secrets (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_BUNDLE_ID`, `APPLE_PRIVATE_KEY`) before the App Store release, so deleting an account also revokes Sign in with Apple (guideline 5.1.1(v)). See docs/operations/hosted-setup.md.
