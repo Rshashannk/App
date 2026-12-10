@@ -1,109 +1,54 @@
-// English only in slice 1. Slice 4 moves these into i18n catalogues (en, hi, es, te).
-export const t = {
-  welcomeTitle: 'Family Check-in',
-  welcomeBody: 'One tap a day lets your family know you are okay.',
-  iAmFamily: 'I look after a parent',
-  iAmParent: 'I have a code from my family',
-  email: 'Your email',
-  sendCode: 'Email me a code',
-  codeSent: (email: string) => `We sent a 6-digit code to ${email}.`,
-  emailCode: 'Code from the email',
-  signIn: 'Sign in',
-  createTitle: 'Who are you looking after?',
-  circleName: 'Their name (for example Amma or Dad)',
-  yourName: 'Your name',
-  create: 'Continue',
-  todayTitle: 'Today',
-  notJoined: (name: string) => `${name}'s phone is not set up yet.`,
-  checkedIn: (name: string, time: string) => `${name} checked in at ${time}.`,
-  notYet: (name: string) => `${name} has not checked in yet today.`,
-  getCode: 'Get a code for their phone',
-  codeHelp: 'Type this code on their phone. It works once and expires in 24 hours.',
-  refresh: 'Refresh',
-  signOut: 'Sign out',
-  joinTitle: 'Enter the code from your family',
-  joinCode: '6-digit code',
-  join: 'Join',
-  wrongCode: 'That code did not work. Ask your family for a new one.',
-  locked: 'Too many tries. Ask your family for a new code and try again tomorrow.',
-  imOkay: "I'm okay",
-  thanks: 'Thank you. Your family can see you are okay today.',
-  savedOffline: 'Saved on your phone. It will send when you are back online.',
-  deviceReplaced: 'This phone is no longer connected. Ask your family for a new code.',
-  alertNudged: (name: string) => `${name} hasn't checked in yet. We reminded them.`,
-  alertMissed: (name: string) => `${name} hasn't checked in today.`,
-  alertYouCalling: (name: string) => `You said you'd call ${name}. How are they?`,
-  alertSomeoneCalling: (name: string) => `Someone in the family is calling ${name}.`,
-  illCall: "I'll call",
-  theyreFine: (name: string) => `${name} is fine`,
-  needsHelp: 'They need help',
-  sendTestAlert: 'Send a test alert',
-  deliveryStatus: {
-    delivered: 'got it',
-    sent: 'sent',
-    sending: 'sending...',
-    notifications_off: 'notifications are off',
-    failed: 'could not be reached',
-  },
-  // Reminders (slice 3)
-  remindersTitle: 'Reminders',
-  todayDoses: "Today's medicines",
-  noDoses: 'Nothing to take today.',
-  taken: 'Taken',
-  markTaken: 'Mark taken',
-  doseState: { taken: 'taken', missed: 'missed', pending: 'due now', upcoming: 'later' },
-  addReminder: 'Add a reminder',
-  editReminder: 'Change',
-  pause: 'Pause',
-  resume: 'Resume',
-  remove: 'Delete',
-  paused: 'Paused',
-  back: 'Back',
-  save: 'Save',
-  pickTemplate: 'What should we remind them about?',
-  reminderName: 'Name',
-  medicineName: 'Medicine name (as on the strip)',
-  times: 'Times (24-hour, for example 08:00, 20:00)',
-  date: 'Date (YYYY-MM-DD)',
-  confirmMedicine: 'I checked the medicine name and times',
-  confirmed: '✓ Name and times checked',
-  needsConfirm: 'Please check the medicine name and times first.',
-  badTimes: 'Use times like 08:00 or 20:30.',
-  badDate: 'Use a date like 2026-12-20.',
-  daily: 'Every day',
-  onceOn: (date: string) => `Once, on ${date}`,
-  everyNDays: (n: number) => `Every ${n} days`,
-  onDays: (days: string) => `On ${days}`,
-  weekdayShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-  kinds: {
-    medicine: 'Medicine',
-    water: 'Drink water',
-    walk: 'Go for a walk',
-    blood_pressure: 'Check blood pressure',
-    sugar: 'Check sugar',
-    eye_drops: 'Eye drops',
-    appointment: 'Doctor appointment',
-    bill: 'Pay a bill',
-    call_family: 'Call the family',
-    custom: 'Reminder',
-  },
-  // Voice reminders (slice 4)
-  sayIt: '🎤 Say it instead',
-  voiceTitle: 'Say the reminder',
-  voiceHelp:
-    'Tap the microphone on the keyboard and speak, for example: "BP tablet every night at 9 pm".',
-  voiceLanguage: 'Language you will speak',
-  voiceLanguages: { en: 'English', hi: 'हिन्दी', es: 'Español', te: 'తెలుగు' },
-  voiceInput: 'What you said',
-  understand: 'Next',
-  youSaid: (text: string) => `You said: "${text}"`,
-  understood: 'This is what I understood:',
-  whichTime: 'Morning or evening?',
-  noTimeHeard: "I didn't catch a time. Please say it again with the time.",
-  noNameHeard: 'Which medicine? Type the name exactly as on the strip.',
-  useThis: 'Looks right',
-  tryAgain: 'Say it again',
-  limitReached: 'This family already has the most reminders allowed (50).',
-  genericError: 'Something went wrong. Please try again.',
-  networkError: 'No connection. Please try again.',
-} as const;
+import 'expo-sqlite/localStorage/install';
+import { locale as localeSchema, type Locale } from '@family-checkin/contracts';
+import { en } from './i18n/en';
+import { hi } from './i18n/hi';
+import { es } from './i18n/es';
+import { te } from './i18n/te';
+import type { Strings } from './i18n/types';
+import { localeFromTag } from './i18n/locale';
+
+export { localeFromTag };
+
+/** One catalogue per app language. `Record<Locale, Strings>` makes a missing locale or key a type error. */
+export const CATALOGS: Record<Locale, Strings> = { en, hi, es, te };
+export const LOCALES: readonly Locale[] = ['en', 'hi', 'es', 'te'];
+
+const STORAGE_KEY = 'app.language';
+
+/**
+ * The live catalogue. Screens import `t` and read it during render; `setLanguage` swaps its
+ * contents and App re-renders the tree (keyed by language), so every screen updates at once.
+ */
+export const t: Strings = { ...en };
+let current: Locale = 'en';
+
+export function currentLanguage(): Locale {
+  return current;
+}
+
+export function setLanguage(next: Locale): void {
+  current = next;
+  Object.assign(t, CATALOGS[next]);
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // Storage is a convenience; the server copy (profiles.locale) is the source for pushes.
+  }
+}
+
+/** Saved choice first, then the phone's language. Called once at start-up. */
+export function initLanguage(): Locale {
+  let saved: string | null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    saved = null;
+  }
+  const parsed = localeSchema.safeParse(saved);
+  const lang = parsed.success
+    ? parsed.data
+    : localeFromTag(Intl.DateTimeFormat().resolvedOptions().locale);
+  current = lang;
+  Object.assign(t, CATALOGS[lang]);
+  return lang;
+}

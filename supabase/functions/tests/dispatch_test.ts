@@ -6,6 +6,7 @@ import {
   type OutboxResult,
 } from '../_shared/dispatch.ts';
 import { checkReceiptsOnce, type ReceiptResult } from '../_shared/receipts.ts';
+import { LOCALES, notificationText } from '../_shared/messages.ts';
 import {
   ExpoHttpError,
   isVisible,
@@ -185,4 +186,42 @@ Deno.test('reminder re-sync is a silent data-only push with no text', () => {
   assertEquals(isVisible(m), false);
   assertEquals(m && '_contentAvailable' in m ? m._contentAvailable : undefined, true);
   assertEquals(m?.priority, 'high');
+});
+
+Deno.test(
+  'each recipient gets the text in their own language; unknown falls back to English',
+  () => {
+    const hi = toMessages({ ...row('l1', ['t1']), locale: 'hi' })[0];
+    const te = toMessages({ ...row('l2', ['t2']), locale: 'te' })[0];
+    const fr = toMessages({ ...row('l3', ['t3']), locale: 'fr' })[0];
+    if (!hi || !isVisible(hi) || !te || !isVisible(te) || !fr || !isVisible(fr)) {
+      throw new Error('expected visible messages');
+    }
+    assertEquals(hi.title, 'Amma ने आज अभी तक हाल नहीं बताया');
+    assertEquals(te.title, 'Amma ఈరోజు ఇంకా క్షేమం చెప్పలేదు');
+    assertEquals(fr.title, "Amma hasn't checked in today");
+  },
+);
+
+Deno.test('every event has text in every language', () => {
+  const events = [
+    'checkin_nudge',
+    'family_alert',
+    'alert_claimed',
+    'backup_check',
+    'alert_resolved',
+    'test_alert',
+    'reminders_changed',
+    'something_new',
+  ];
+  for (const locale of LOCALES) {
+    for (const event of events) {
+      const text = notificationText(event, 'Amma', locale);
+      assertEquals(
+        text.title.trim().length > 0 && text.body.trim().length > 0,
+        true,
+        `${locale}/${event}`,
+      );
+    }
+  }
 });

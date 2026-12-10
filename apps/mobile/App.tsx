@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import type { Locale } from '@family-checkin/contracts';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Session } from '@supabase/supabase-js';
@@ -13,7 +14,8 @@ import { FamilyHome } from './src/screens/FamilyHome';
 import { JoinWithCode } from './src/screens/JoinWithCode';
 import { ParentHome } from './src/screens/ParentHome';
 import { Body, Button, Screen } from './src/ui';
-import { t } from './src/strings';
+import { currentLanguage, initLanguage, setLanguage, t } from './src/strings';
+import { LanguageContext } from './src/screens/LanguagePicker';
 
 type Path = 'welcome' | 'family' | 'parent';
 
@@ -22,6 +24,7 @@ export default function App() {
   const [circles, setCircles] = useState<CircleSummary[] | null>(null);
   const [path, setPath] = useState<Path>('welcome');
   const [loadError, setLoadError] = useState(false);
+  const [lang, setLang] = useState<Locale>(() => initLanguage());
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -54,13 +57,30 @@ export default function App() {
   useEffect(() => {
     if (userId && inCircle) {
       setUpPush().catch(() => undefined); // push is best effort; the feed still works without it
+      // Keep the server's copy of this person's language in step, for pushes in their language.
+      api.setMyLocale(currentLanguage()).catch(() => undefined);
     }
   }, [userId, inCircle]);
+
+  const language = useMemo(
+    () => ({
+      lang,
+      pick: (next: Locale) => {
+        setLanguage(next);
+        setLang(next);
+        if (userId && inCircle) api.setMyLocale(next).catch(() => undefined);
+      },
+    }),
+    [lang, userId, inCircle],
+  );
 
   return (
     <>
       <StatusBar style="dark" />
-      {render()}
+      <LanguageContext.Provider value={language}>
+        {/* Keyed by language so every screen re-renders in the new language at once. */}
+        <Fragment key={lang}>{render()}</Fragment>
+      </LanguageContext.Provider>
     </>
   );
 

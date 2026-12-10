@@ -126,6 +126,14 @@ export function createApi(client: Client) {
     },
 
     /** The family feed for one circle: has the parent checked in today, in the parent's day? */
+    /** Saves this person's app language, so their pushes arrive in it. */
+    async setMyLocale(locale: Locale): Promise<void> {
+      const args = { p_locale: locale };
+      parse(rpcArgs.set_my_locale, args);
+      const { error } = await client.rpc('set_my_locale', args);
+      if (error) throw toAppError(error);
+    },
+
     async today(circleId: string, now: Date = new Date()): Promise<TodayStatus> {
       const parent = await client
         .from('circle_members')

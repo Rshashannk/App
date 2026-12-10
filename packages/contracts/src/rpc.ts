@@ -76,6 +76,7 @@ export const rpcArgs = {
   leave_circle: z.strictObject({ p_circle_id: uuid }),
   delete_circle: z.strictObject({ p_circle_id: uuid }),
   delete_my_account: z.strictObject({}),
+  set_my_locale: z.strictObject({ p_locale: locale }),
 } as const;
 
 export type RpcName = keyof typeof rpcArgs;
