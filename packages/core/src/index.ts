@@ -5,3 +5,4 @@ export * from './api';
 export * from './reminders';
 export * from './templates';
 export * from './dose-queue';
+export * from './voice';

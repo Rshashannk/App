@@ -1,30 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { REMINDER_TEMPLATES, type ReminderRow, type ReminderTemplate } from '@family-checkin/core';
-import type { ReminderRule } from '@family-checkin/contracts';
 import { reminderApi } from '../lib/supabase';
 import { errorMessage } from '../lib/messages';
 import { Body, Button, Row, Screen, Title } from '../ui';
-import { ReminderEditor } from './ReminderEditor';
+import { ReminderEditor, type VoiceResult } from './ReminderEditor';
+import { VoiceReminder } from './VoiceReminder';
+import { describeRule } from './reminder-text';
 import { t } from '../strings';
-
-export function describeRule(rule: ReminderRule): string {
-  const times = rule.times.join(', ');
-  switch (rule.repeat.type) {
-    case 'daily':
-      return `${t.daily} · ${times}`;
-    case 'once':
-      return `${t.onceOn(rule.startDate)} · ${times}`;
-    case 'interval':
-      return `${t.everyNDays(rule.repeat.everyDays)} · ${times}`;
-    case 'weekdays':
-      return `${t.onDays(rule.repeat.days.map((d) => t.weekdayShort[d - 1] ?? '').join(', '))} · ${times}`;
-  }
-}
 
 type Mode =
   | { kind: 'list' }
   | { kind: 'pick' }
   | { kind: 'new'; template: ReminderTemplate }
+  | { kind: 'voice' }
+  | { kind: 'fromVoice'; draft: VoiceResult }
   | { kind: 'edit'; reminder: ReminderRow };
 
 /** The family manages the parent's reminders from their own phone (PRD story 7). */
@@ -65,6 +54,26 @@ export function RemindersScreen(props: {
     void load();
   };
 
+  if (mode.kind === 'voice')
+    return (
+      <VoiceReminder
+        parentToday={props.parentToday}
+        onUnderstood={(draft) => setMode({ kind: 'fromVoice', draft })}
+        onBack={() => setMode({ kind: 'pick' })}
+      />
+    );
+
+  if (mode.kind === 'fromVoice')
+    return (
+      <ReminderEditor
+        circleId={props.circleId}
+        parentToday={props.parentToday}
+        draft={mode.draft}
+        onDone={done}
+        onBack={() => setMode({ kind: 'voice' })}
+      />
+    );
+
   if (mode.kind === 'new' || mode.kind === 'edit')
     return (
       <ReminderEditor
@@ -80,6 +89,7 @@ export function RemindersScreen(props: {
     return (
       <Screen scroll>
         <Title>{t.pickTemplate}</Title>
+        <Button testID="sayIt" label={t.sayIt} onPress={() => setMode({ kind: 'voice' })} />
         {REMINDER_TEMPLATES.map((tpl) => (
           <Button
             key={tpl.kind}
