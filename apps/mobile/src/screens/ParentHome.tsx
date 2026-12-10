@@ -12,6 +12,7 @@ import {
 } from '@family-checkin/core';
 import { api, reminderApi } from '../lib/supabase';
 import { SqlitePendingStore } from '../lib/pending-store';
+import { batteryLevel, sendHeartbeat } from '../lib/heartbeat';
 import { SqliteDoseStore, type CachedReminders } from '../lib/reminder-store';
 import { findPushPayload, registerBackgroundResync, syncReminders } from '../lib/reminder-sync';
 import { Body, Button, Screen, Title } from '../ui';
@@ -68,11 +69,13 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
   useEffect(() => {
     void flush();
     void refreshDoses();
+    void sendHeartbeat(circle.id);
     registerBackgroundResync().catch(() => undefined);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') {
         void flush();
         void refreshDoses();
+        void sendHeartbeat(circle.id);
       }
     });
     const pushed = Notifications.addNotificationReceivedListener((n) => {
@@ -84,10 +87,10 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
       pushed.remove();
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [flush, refreshDoses]);
+  }, [flush, refreshDoses, circle.id]);
 
   async function tap() {
-    await queue.enqueue({ circleId: circle.id });
+    await queue.enqueue({ circleId: circle.id, battery: await batteryLevel() });
     setStatus('queued');
     await flush();
   }

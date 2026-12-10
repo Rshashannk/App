@@ -662,7 +662,7 @@ export type Database = {
       heartbeat: {
         Args: {
           p_app_version: string;
-          p_battery: number;
+          p_battery?: number;
           p_circle_id: string;
           p_platform: Database['public']['Enums']['platform'];
         };

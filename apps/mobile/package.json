@@ -7,6 +7,7 @@
     "@family-checkin/core": "*",
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
+    "expo-battery": "~58.0.4",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",

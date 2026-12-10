@@ -5,6 +5,7 @@ import {
   rpcArgs,
   type Locale,
   type Mood,
+  type Platform,
   type ReminderKind,
   type ReminderRule,
 } from '@family-checkin/contracts';
@@ -20,6 +21,14 @@ export interface CircleSummary {
   id: string;
   name: string;
   role: Database['public']['Enums']['member_role'];
+}
+
+export interface ParentDevice {
+  lastSeenAt: string;
+  /** 0 to 1, or null when the phone could not tell. */
+  battery: number | null;
+  platform: Platform;
+  appVersion: string;
 }
 
 export interface TodayStatus {
@@ -126,6 +135,49 @@ export function createApi(client: Client) {
     },
 
     /** The family feed for one circle: has the parent checked in today, in the parent's day? */
+    /** The parent phone says it is alive: on open, on foreground and after a check-in. */
+    async heartbeat(input: {
+      circleId: string;
+      battery: number | null;
+      appVersion: string;
+      platform: Platform;
+    }): Promise<void> {
+      const args = {
+        p_circle_id: input.circleId,
+        p_battery: input.battery,
+        p_app_version: input.appVersion,
+        p_platform: input.platform,
+      };
+      parse(rpcArgs.heartbeat, args);
+      const { error } = await client.rpc('heartbeat', {
+        p_circle_id: args.p_circle_id,
+        p_app_version: args.p_app_version,
+        p_platform: args.p_platform,
+        ...(args.p_battery !== null ? { p_battery: args.p_battery } : {}),
+      });
+      if (error) throw toAppError(error);
+    },
+
+    /** Last seen and battery of the circle's parent phone, or null before it ever reported. */
+    async parentDevice(circleId: string): Promise<ParentDevice | null> {
+      const { data, error } = await client
+        .from('device_heartbeats')
+        // Only parent phones write heartbeats (see the heartbeat RPC); the newest is the live one.
+        .select('last_seen_at, battery, platform, app_version')
+        .eq('circle_id', circleId)
+        .order('last_seen_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw toAppError(error);
+      if (!data) return null;
+      return {
+        lastSeenAt: new Date(data.last_seen_at).toISOString(),
+        battery: data.battery === null ? null : Number(data.battery),
+        platform: data.platform,
+        appVersion: data.app_version,
+      };
+    },
+
     /** Saves this person's app language, so their pushes arrive in it. */
     async setMyLocale(locale: Locale): Promise<void> {
       const args = { p_locale: locale };

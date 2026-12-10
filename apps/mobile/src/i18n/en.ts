@@ -104,6 +104,19 @@ export const en = {
   noNameHeard: 'Which medicine? Type the name exactly as on the strip.',
   useThis: 'Looks right',
   tryAgain: 'Say it again',
+  // Last seen and time zones (slice 6)
+  lastSeen: (ago: string) => `Phone last seen ${ago}`,
+  agoNow: 'just now',
+  agoMinutes: (n: number) => `${n} min ago`,
+  agoHours: (n: number) => `${n} h ago`,
+  agoDays: (n: number) => `${n} days ago`,
+  battery: (pct: number) => `Battery ${pct}%`,
+  batteryUnknown: 'Battery unknown',
+  lowBattery: (name: string) => `${name}'s phone battery is low. A call may help.`,
+  stalePhone: (name: string) =>
+    `${name}'s phone has not been seen for over a day. It may be off or out of battery.`,
+  neverSeen: (name: string) => `${name}'s phone has not reported yet.`,
+  yourTime: (time: string) => `${time} your time`,
   // Language (slice 5)
   language: 'Language',
   limitReached: 'This family already has the most reminders allowed (50).',

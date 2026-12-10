@@ -6,3 +6,4 @@ export * from './reminders';
 export * from './templates';
 export * from './dose-queue';
 export * from './voice';
+export * from './time';
