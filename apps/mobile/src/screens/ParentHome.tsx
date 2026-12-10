@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { randomUUID } from 'expo-crypto';
+import * as Haptics from 'expo-haptics';
 import {
   CheckinQueue,
   DoseQueue,
@@ -15,11 +16,22 @@ import { SqlitePendingStore } from '../lib/pending-store';
 import { batteryLevel, sendHeartbeat } from '../lib/heartbeat';
 import { SqliteDoseStore, type CachedReminders } from '../lib/reminder-store';
 import { findPushPayload, registerBackgroundResync, syncReminders } from '../lib/reminder-sync';
-import { Body, Button, Screen, Title } from '../ui';
+import {
+  Banner,
+  Body,
+  Button,
+  Card,
+  Heading,
+  NavGroup,
+  NavRow,
+  Screen,
+  Small,
+  StatusHero,
+  Title,
+} from '../ui';
 import { DoseList } from './DoseList';
-import { t } from '../strings';
-import { LanguagePicker } from './LanguagePicker';
-import { PrivacyScreen } from './PrivacyScreen';
+import { currentLanguage, t } from '../strings';
+import { SettingsScreen } from './SettingsScreen';
 
 const RETRY_MS = 30_000;
 
@@ -39,7 +51,7 @@ export function ParentHome({ circle, onLeft }: { circle: CircleSummary; onLeft: 
     [],
   );
   const [status, setStatus] = useState<Status>('idle');
-  const [privacy, setPrivacy] = useState(false);
+  const [settings, setSettings] = useState(false);
   const [plan, setPlan] = useState<CachedReminders | null>(null);
   const [events, setEvents] = useState<DoseEventLike[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -92,6 +104,8 @@ export function ParentHome({ circle, onLeft }: { circle: CircleSummary; onLeft: 
   }, [flush, refreshDoses, circle.id]);
 
   async function tap() {
+    // A felt 'done' confirms the tap even for someone who cannot read the screen well.
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
     await queue.enqueue({ circleId: circle.id, battery: await batteryLevel() });
     setStatus('queued');
     await flush();
@@ -107,38 +121,77 @@ export function ParentHome({ circle, onLeft }: { circle: CircleSummary; onLeft: 
     ? dosesForDay(plan.reminders, events, plan.timeZone, new Date())
     : [];
 
-  if (privacy)
-    return <PrivacyScreen circle={circle} large onBack={() => setPrivacy(false)} onGone={onLeft} />;
+  if (settings)
+    return (
+      <SettingsScreen circle={circle} large onBack={() => setSettings(false)} onLeft={onLeft} />
+    );
 
   return (
-    <Screen scroll large>
-      <Title>{circle.name}</Title>
+    <Screen large>
+      <View style={styles.header}>
+        <Small>{todayLong()}</Small>
+        <Title>{t.todayTitle}</Title>
+      </View>
       {status === 'replaced' ? (
-        <Body tone="error" testID="deviceReplaced">
+        <Banner tone="error" testID="deviceReplaced">
           {t.deviceReplaced}
-        </Body>
-      ) : (
-        <Button testID="imOkay" label={t.imOkay} onPress={() => void tap()} kind="huge" />
-      )}
-      {status === 'sent' && (
-        <Body tone="ok" testID="checkinSent">
+        </Banner>
+      ) : status === 'sent' ? (
+        <StatusHero tone="ok" icon="checkmark" testID="checkinSent">
           {t.thanks}
-        </Body>
-      )}
-      {status === 'queued' && <Body testID="checkinQueued">{t.savedOffline}</Body>}
-      {doses.length > 0 && (
+        </StatusHero>
+      ) : (
         <>
-          <Title>{t.todayDoses}</Title>
-          <DoseList doses={doses} onTick={(d) => void tick(d)} />
+          <Button
+            testID="imOkay"
+            icon="checkmark-circle"
+            label={t.imOkay}
+            onPress={() => void tap()}
+            kind="huge"
+          />
+          {status === 'queued' ? (
+            <Banner tone="info" testID="checkinQueued">
+              {t.savedOffline}
+            </Banner>
+          ) : (
+            <Body muted center>
+              {t.tapHint}
+            </Body>
+          )}
         </>
       )}
-      <LanguagePicker />
-      <Button
-        testID="privacy"
-        label={t.privacyTitle}
-        onPress={() => setPrivacy(true)}
-        kind="secondary"
-      />
+      {doses.length > 0 && (
+        <>
+          <Heading>{t.todayDoses}</Heading>
+          <Card>
+            <DoseList doses={doses} onTick={(d) => void tick(d)} />
+          </Card>
+        </>
+      )}
+      <NavGroup>
+        <NavRow
+          testID="settings"
+          icon="settings-outline"
+          label={t.settingsTitle}
+          detail={`${t.language} · ${t.privacyTitle}`}
+          onPress={() => setSettings(true)}
+        />
+      </NavGroup>
     </Screen>
   );
 }
+
+/** "Thursday, 10 December" in the app's language, so the parent knows which day the tap is for. */
+function todayLong(): string {
+  try {
+    return new Date().toLocaleDateString(currentLanguage(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+  } catch {
+    return new Date().toDateString();
+  }
+}
+
+const styles = StyleSheet.create({ header: { gap: 2 } });

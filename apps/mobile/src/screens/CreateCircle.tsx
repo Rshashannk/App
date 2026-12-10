@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../lib/supabase';
 import { appLocale, deviceTimeZone } from '../lib/device';
 import { errorMessage } from '../lib/messages';
-import { Body, Button, Field, Screen, Title } from '../ui';
+import { Banner, Button, Card, Field, Screen } from '../ui';
 import { t } from '../strings';
 import { ConsentNotice } from './ConsentNotice';
 
@@ -34,35 +34,40 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <Screen scroll>
-      <Title>{t.createTitle}</Title>
-      <Field
-        testID="circleName"
-        label={t.circleName}
-        value={name}
-        onChangeText={setName}
-        maxLength={80}
-      />
-      <Field
-        testID="yourName"
-        label={t.yourName}
-        value={yourName}
-        onChangeText={setYourName}
-        maxLength={80}
-      />
+    <Screen title={t.createTitle}>
+      <Card>
+        <Field
+          testID="circleName"
+          label={t.circleName}
+          value={name}
+          onChangeText={setName}
+          maxLength={80}
+          autoCapitalize="words"
+        />
+        <Field
+          testID="yourName"
+          label={t.yourName}
+          value={yourName}
+          onChangeText={setYourName}
+          maxLength={80}
+          autoCapitalize="words"
+          autoComplete="name"
+        />
+      </Card>
       <ConsentNotice agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
+      {error && (
+        <Banner tone="error" testID="error">
+          {error}
+        </Banner>
+      )}
       <Button
         testID="createCircle"
+        icon="arrow-forward"
         label={t.create}
         onPress={() => void create()}
         busy={busy}
         disabled={!name.trim() || !yourName.trim() || !agreed}
       />
-      {error && (
-        <Body tone="error" testID="error">
-          {error}
-        </Body>
-      )}
     </Screen>
   );
 }

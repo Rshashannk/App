@@ -5,7 +5,7 @@ import { es } from '../src/i18n/es';
 import { te } from '../src/i18n/te';
 import { localeFromTag } from '../src/i18n/locale';
 import type { Strings } from '../src/i18n/types';
-import { colors, contrast } from '../src/theme';
+import { colors, contrast, tones, type Tone } from '../src/theme';
 
 const catalogs: Record<string, Strings> = { hi, es, te };
 
@@ -72,18 +72,39 @@ describe('language detection', () => {
 });
 
 describe('colour contrast (WCAG AA, 4.5:1 for text)', () => {
-  it.each([
-    ['text', colors.text, colors.bg],
-    ['muted', colors.muted, colors.bg],
-    ['primary', colors.primary, colors.bg],
-    ['ok', colors.ok, colors.bg],
-    ['error', colors.error, colors.bg],
+  const textOn: [string, string, string][] = [];
+  for (const [surfaceName, surface] of [
+    ['canvas', colors.bg],
+    ['card', colors.surface],
+  ] as const) {
+    for (const [name, fg] of [
+      ['text', colors.text],
+      ['muted', colors.muted],
+      ['primary', colors.primary],
+      ['ok', colors.ok],
+      ['warn', colors.warn],
+      ['error', colors.error],
+    ] as const)
+      textOn.push([`${name} on ${surfaceName}`, fg, surface]);
+  }
+  for (const tone of Object.keys(tones) as Tone[]) {
+    textOn.push([`${tone} text on its soft panel`, tones[tone].fg, tones[tone].bg]);
+    textOn.push([`body text on the ${tone} panel`, colors.text, tones[tone].bg]);
+  }
+  textOn.push(
     ['button label', colors.onPrimary, colors.primary],
+    ['pressed button label', colors.onPrimary, colors.primaryPressed],
     ['big button label', colors.onPrimary, colors.ok],
-  ])('%s', (_name, fg, bg) => {
+    ['pressed big button label', colors.onPrimary, colors.okPressed],
+    ['outlined button pressed', colors.primary, colors.primarySoft],
+  );
+  it.each(textOn)('%s', (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
-  it('input borders reach 3:1 (non-text UI)', () => {
-    expect(contrast(colors.border, colors.bg)).toBeGreaterThanOrEqual(3);
+  it.each([
+    ['input border on card', colors.border, colors.surface],
+    ['input border on canvas', colors.border, colors.bg],
+  ])('%s reaches 3:1 (non-text UI)', (_name, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
   });
 });

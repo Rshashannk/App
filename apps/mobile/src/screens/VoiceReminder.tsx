@@ -7,7 +7,9 @@ import {
   type VoiceDraft,
   type VoiceLanguage,
 } from '@family-checkin/core';
-import { Body, Button, Field, Row, Screen, Title } from '../ui';
+import { StyleSheet, View } from 'react-native';
+import { Banner, Body, Button, Card, Choice, Field, Heading, Pill, Screen, Small } from '../ui';
+import { space } from '../theme';
 import { currentLanguage, t } from '../strings';
 import type { VoiceResult } from './ReminderEditor';
 
@@ -53,32 +55,43 @@ export function VoiceReminder(props: {
     const noTime = draft.issues.some((i) => i.type === 'no_time');
     const ready = draft.issues.length === 0;
     return (
-      <Screen scroll>
-        <Title>{t.voiceTitle}</Title>
-        <Body testID="youSaid">{t.youSaid(draft.heard)}</Body>
-        <Body>{`${t.understood} ${t.kinds[draft.kind]}${draft.title ? ` · ${draft.title}` : ''}`}</Body>
-        {draft.times.length > 0 && <Body testID="heardTimes">{draft.times.join(', ')}</Body>}
+      <Screen title={t.voiceTitle} onBack={() => setDraft(null)}>
+        <Card>
+          <Small testID="youSaid">{t.youSaid(draft.heard)}</Small>
+          <Body
+            bold
+          >{`${t.understood} ${t.kinds[draft.kind]}${draft.title ? ` · ${draft.title}` : ''}`}</Body>
+          {draft.times.length > 0 && (
+            <View style={styles.times}>
+              {draft.times.map((time) => (
+                <Pill key={time} tone="info" icon="time-outline" label={ampm(time)} />
+              ))}
+            </View>
+          )}
+          {draft.times.length > 0 && <Small testID="heardTimes">{draft.times.join(', ')}</Small>}
+        </Card>
         {noTime && (
-          <Body tone="error" testID="noTime">
+          <Banner tone="error" testID="noTime">
             {t.noTimeHeard}
-          </Body>
+          </Banner>
         )}
         {firstAmbiguous?.type === 'ambiguous_time' && (
-          <Row testID="whichTime">
-            <Body>{t.whichTime}</Body>
+          <Card testID="whichTime">
+            <Heading>{t.whichTime}</Heading>
             {firstAmbiguous.options.map((option) => (
               <Button
                 key={option}
                 testID={`time-${option}`}
+                icon={Number(option.slice(0, 2)) < 12 ? 'sunny-outline' : 'moon-outline'}
                 label={ampm(option)}
                 onPress={() => setDraft(resolveVoiceTime(draft, 0, option))}
                 kind="secondary"
               />
             ))}
-          </Row>
+          </Card>
         )}
         {noName && (
-          <>
+          <Card>
             <Field
               testID="voiceMedicineName"
               label={t.noNameHeard}
@@ -92,11 +105,19 @@ export function VoiceReminder(props: {
               onPress={() => setDraft(nameVoiceDraft(draft, name))}
               disabled={name.trim().length === 0}
             />
-          </>
+          </Card>
         )}
-        {ready && <Button testID="useThis" label={t.useThis} onPress={() => accept(draft)} />}
+        {ready && (
+          <Button
+            testID="useThis"
+            icon="checkmark"
+            label={t.useThis}
+            onPress={() => accept(draft)}
+          />
+        )}
         <Button
           testID="tryAgain"
+          icon="mic-outline"
           label={t.tryAgain}
           onPress={() => setDraft(null)}
           kind="secondary"
@@ -106,21 +127,16 @@ export function VoiceReminder(props: {
   }
 
   return (
-    <Screen scroll>
-      <Title>{t.voiceTitle}</Title>
-      <Body>{t.voiceLanguage}</Body>
-      <Row>
-        {LANGUAGES.map((l) => (
-          <Button
-            key={l}
-            testID={`voiceLang-${l}`}
-            label={l === lang ? `✓ ${t.voiceLanguages[l]}` : t.voiceLanguages[l]}
-            onPress={() => setLang(l)}
-            kind={l === lang ? 'primary' : 'secondary'}
-          />
-        ))}
-      </Row>
-      <Body>{t.voiceHelp}</Body>
+    <Screen title={t.voiceTitle} onBack={props.onBack}>
+      <Heading>{t.voiceLanguage}</Heading>
+      <Choice
+        testID="voiceLang"
+        label={t.voiceLanguage}
+        value={lang}
+        onChange={setLang}
+        options={LANGUAGES.map((l) => ({ value: l, label: t.voiceLanguages[l] }))}
+      />
+      <Banner tone="info">{t.voiceHelp}</Banner>
       <Field
         testID="voiceText"
         label={t.voiceInput}
@@ -129,14 +145,20 @@ export function VoiceReminder(props: {
         multiline
         autoFocus
         maxLength={300}
+        style={styles.multiline}
       />
       <Button
         testID="understand"
+        icon="arrow-forward"
         label={t.understand}
         onPress={understand}
         disabled={text.trim().length === 0}
       />
-      <Button testID="back" label={t.back} onPress={props.onBack} kind="secondary" />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  multiline: { minHeight: 120, paddingTop: space.md, textAlignVertical: 'top' },
+});

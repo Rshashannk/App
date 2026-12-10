@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Linking, Share } from 'react-native';
+import { Linking, Share, StyleSheet, View } from 'react-native';
 import type { CircleSummary } from '@family-checkin/core';
 import { api } from '../lib/supabase';
 import { revokeAppleIfLinked } from '../lib/social-auth';
 import { env } from '../lib/env';
 import { errorMessage } from '../lib/messages';
 import { clearLocalReminders } from '../lib/reminder-sync';
-import { Body, Button, Screen, Title } from '../ui';
+import { Banner, Body, Button, Card, Heading, Icon, Screen, Small, colors } from '../ui';
+import { space } from '../theme';
 import { t } from '../strings';
 
 type Danger = 'leave' | 'deleteCircle' | 'deleteAccount';
@@ -50,27 +51,37 @@ export function PrivacyScreen(props: {
     });
   }
 
-  const label = (kind: Danger, text: string) => (armed === kind ? t.confirmAgain : text);
+  // An armed action turns solid red and the warning above it says to tap again.
+  const look = (kind: Danger) => (armed === kind ? 'dangerSolid' : 'danger');
 
   return (
-    <Screen scroll large={props.large === true}>
-      <Title>{t.privacyTitle}</Title>
-      {t.consentPoints.map((point) => (
-        <Body key={point}>{`• ${point}`}</Body>
-      ))}
-      {env.privacyEmail && <Body testID="grievance">{t.grievance(env.privacyEmail)}</Body>}
-      {env.privacyUrl && (
-        <Button
-          testID="policyLink"
-          label={t.policyLink}
-          onPress={() => void Linking.openURL(env.privacyUrl ?? '')}
-          kind="secondary"
-        />
-      )}
+    <Screen title={t.privacyTitle} onBack={props.onBack} large={props.large === true}>
+      <Card>
+        {t.consentPoints.map((point) => (
+          <View key={point} style={styles.point}>
+            <Icon name="shield-checkmark" color={colors.primary} />
+            <View style={styles.flex}>
+              <Body>{point}</Body>
+            </View>
+          </View>
+        ))}
+        {env.privacyEmail && <Small testID="grievance">{t.grievance(env.privacyEmail)}</Small>}
+        {env.privacyUrl && (
+          <Button
+            testID="policyLink"
+            icon="open-outline"
+            label={t.policyLink}
+            onPress={() => void Linking.openURL(env.privacyUrl ?? '')}
+            kind="quiet"
+          />
+        )}
+      </Card>
+      <Heading>{t.yourData}</Heading>
       <Button
         testID="exportData"
+        icon="download-outline"
         label={t.exportData}
-        busy={busy}
+        busy={busy && armed === null}
         onPress={() =>
           void run(async () => {
             const data = await api.exportMyData();
@@ -79,38 +90,51 @@ export function PrivacyScreen(props: {
         }
         kind="secondary"
       />
+      <Heading>{t.dangerZone}</Heading>
+      {armed && (
+        <Banner tone="warn" testID="confirmAgain">
+          {t.confirmAgain}
+        </Banner>
+      )}
       <Button
         testID="leaveCircle"
-        label={label('leave', t.leaveCircle)}
+        icon="exit-outline"
+        label={t.leaveCircle}
         onPress={() => danger('leave', () => api.leaveCircle(props.circle.id))}
-        kind="secondary"
+        kind={look('leave')}
       />
       {props.circle.role === 'owner' && (
         <Button
           testID="deleteCircle"
-          label={label('deleteCircle', t.deleteCircle)}
+          icon="trash-outline"
+          label={t.deleteCircle}
           onPress={() => danger('deleteCircle', () => api.deleteCircle(props.circle.id))}
-          kind="secondary"
+          kind={look('deleteCircle')}
         />
       )}
       <Button
         testID="deleteAccount"
-        label={label('deleteAccount', t.deleteAccount)}
+        icon="person-remove-outline"
+        label={t.deleteAccount}
         onPress={() =>
           danger('deleteAccount', async () => {
             await revokeAppleIfLinked();
             await api.deleteMyAccount();
           })
         }
-        kind="secondary"
+        kind={look('deleteAccount')}
       />
       {error && (
-        <Body tone="error" testID="privacyError">
+        <Banner tone="error" testID="privacyError">
           {error}
-        </Body>
+        </Banner>
       )}
-      <Body>{t.notEmergency}</Body>
-      <Button testID="back" label={t.back} onPress={props.onBack} />
+      <Small>{t.notEmergency}</Small>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  point: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  flex: { flex: 1 },
+});

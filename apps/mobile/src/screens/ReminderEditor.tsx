@@ -4,7 +4,7 @@ import { reminderRule, type ReminderKind, type ReminderRule } from '@family-chec
 import { ruleFromTemplate, type ReminderRow, type ReminderTemplate } from '@family-checkin/core';
 import { reminderApi } from '../lib/supabase';
 import { errorMessage } from '../lib/messages';
-import { Body, Button, Field, Screen, Title } from '../ui';
+import { Banner, Body, Button, Card, Checkbox, Field, Screen, Small } from '../ui';
 import { t } from '../strings';
 import { describeRule } from './reminder-text';
 
@@ -92,56 +92,59 @@ export function ReminderEditor(props: {
   }
 
   return (
-    <Screen scroll>
-      <Title>{t.kinds[kind]}</Title>
+    <Screen title={t.kinds[kind]} onBack={props.onBack}>
       {draft && (
-        <>
-          <Body testID="youSaid">{t.youSaid(draft.heard)}</Body>
-          <Body testID="understood">{`${t.understood} ${describeRule(draft.rule)}`}</Body>
-        </>
+        <Card tone="info">
+          <Small testID="youSaid">{t.youSaid(draft.heard)}</Small>
+          <Body testID="understood" bold>{`${t.understood} ${describeRule(draft.rule)}`}</Body>
+        </Card>
       )}
-      <Field
-        testID="reminderTitle"
-        label={kind === 'medicine' ? t.medicineName : t.reminderName}
-        value={title}
-        onChangeText={(v) => {
-          setTitle(v);
-          setConfirmed(false);
-        }}
-        maxLength={120}
-      />
-      <Field
-        testID="reminderTimes"
-        label={t.times}
-        value={times}
-        onChangeText={(v) => {
-          setTimes(v);
-          setConfirmed(false);
-        }}
-        keyboardType="numbers-and-punctuation"
-      />
-      {isOnce && <Field testID="reminderDate" label={t.date} value={date} onChangeText={setDate} />}
+      <Card>
+        <Field
+          testID="reminderTitle"
+          label={kind === 'medicine' ? t.medicineName : t.reminderName}
+          value={title}
+          onChangeText={(v) => {
+            setTitle(v);
+            setConfirmed(false);
+          }}
+          maxLength={120}
+        />
+        <Field
+          testID="reminderTimes"
+          label={t.times}
+          value={times}
+          onChangeText={(v) => {
+            setTimes(v);
+            setConfirmed(false);
+          }}
+          keyboardType="numbers-and-punctuation"
+        />
+        {isOnce && (
+          <Field testID="reminderDate" label={t.date} value={date} onChangeText={setDate} />
+        )}
+      </Card>
       {kind === 'medicine' && (
-        <Button
+        <Checkbox
           testID="confirmMedicine"
           label={confirmed ? t.confirmed : t.confirmMedicine}
-          onPress={() => setConfirmed((c) => !c)}
-          kind="secondary"
+          checked={confirmed}
+          onToggle={() => setConfirmed((c) => !c)}
         />
+      )}
+      {error && (
+        <Banner tone="error" testID="reminderError">
+          {error}
+        </Banner>
       )}
       <Button
         testID="saveReminder"
+        icon="checkmark"
         label={t.save}
         onPress={() => void save()}
         busy={busy}
         disabled={title.trim().length === 0 || (kind === 'medicine' && !confirmed)}
       />
-      {error && (
-        <Body tone="error" testID="reminderError">
-          {error}
-        </Body>
-      )}
-      <Button testID="back" label={t.back} onPress={props.onBack} kind="secondary" />
     </Screen>
   );
 }
