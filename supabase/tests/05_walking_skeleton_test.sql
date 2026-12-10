@@ -13,6 +13,10 @@ insert into auth.users (id, email, aud, role, is_anonymous) values
   ('00000000-0000-0000-0000-0000000000cc', null,                    'authenticated', 'authenticated', true),
   ('00000000-0000-0000-0000-0000000000ee', 'outsider@example.test', 'authenticated', 'authenticated', false),
   ('00000000-0000-0000-0000-0000000000a9', null,                    'authenticated', 'authenticated', true);
+-- Everyone here has already agreed to the privacy notice (consent itself is tested in 10_privacy).
+insert into public.consents (user_id, version)
+select id, app_private.current_consent_version() from auth.users
+ where id::text like '00000000-0000-0000-0000-0000000000%';
 
 create function pg_temp.act(p_uid text, p_anon boolean default false) returns void language plpgsql as $$
 begin

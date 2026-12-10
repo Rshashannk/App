@@ -93,6 +93,11 @@ describe('walking skeleton (local Supabase)', () => {
   beforeAll(async () => {
     await signInFamily(family);
     await signInFamily(outsider);
+    await expect(
+      familyApi.createCircle({ name: 'X', displayName: 'X', timeZone: 'UTC', locale: 'en' }),
+    ).rejects.toMatchObject({ kind: 'consent_required' });
+    await familyApi.recordConsent();
+    await createApi(outsider).recordConsent();
   }, 90_000);
 
   it('family creates a circle and a parent code', async () => {
@@ -114,6 +119,7 @@ describe('walking skeleton (local Supabase)', () => {
 
     const anon = await parent.auth.signInAnonymously();
     expect(anon.error).toBeNull();
+    await parentApi.recordConsent(); // the parent agrees on their own phone
     const wrong = code === '000000' ? '000001' : '000000';
     expect(
       await parentApi.redeemInvite({
@@ -260,9 +266,32 @@ describe('walking skeleton (local Supabase)', () => {
     });
   });
 
+  it('a member exports their own data', async () => {
+    const exported = await parentApi.exportMyData();
+    expect(exported).toMatchObject({ format: 'family-checkin-export/1' });
+    expect(JSON.stringify(exported)).toContain('Asia/Kolkata');
+  });
+
   it('an anonymous device cannot create a circle', async () => {
     await expect(
       parentApi.createCircle({ name: 'X', displayName: 'X', timeZone: 'UTC', locale: 'en' }),
     ).rejects.toMatchObject({ kind: 'sign_in_required' });
   });
+
+  it('deleting the account removes the person and their data', async () => {
+    const goner = newClient();
+    await signInFamily(goner);
+    const gonerApi = createApi(goner);
+    await gonerApi.recordConsent();
+    const solo = await gonerApi.createCircle({
+      name: 'Solo',
+      displayName: 'G',
+      timeZone: 'UTC',
+      locale: 'en',
+    });
+    await gonerApi.deleteMyAccount();
+    // The family owner cannot see the deleted circle, and the deleted session is gone.
+    expect((await familyApi.myCircles()).map((c) => c.id)).not.toContain(solo);
+    expect((await goner.auth.getSession()).data.session).toBeNull();
+  }, 60_000);
 });

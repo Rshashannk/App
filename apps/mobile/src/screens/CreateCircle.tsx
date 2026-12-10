@@ -4,17 +4,21 @@ import { appLocale, deviceTimeZone } from '../lib/device';
 import { errorMessage } from '../lib/messages';
 import { Body, Button, Field, Screen, Title } from '../ui';
 import { t } from '../strings';
+import { ConsentNotice } from './ConsentNotice';
 
 export function CreateCircle({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState('');
   const [yourName, setYourName] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function create() {
+    if (!agreed) return setError(t.consentNeeded);
     setBusy(true);
     setError(null);
     try {
+      await api.recordConsent(); // on this person's own phone, before anything is shared
       await api.createCircle({
         name: name.trim(),
         displayName: yourName.trim(),
@@ -30,7 +34,7 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <Screen>
+    <Screen scroll>
       <Title>{t.createTitle}</Title>
       <Field
         testID="circleName"
@@ -46,12 +50,13 @@ export function CreateCircle({ onCreated }: { onCreated: () => void }) {
         onChangeText={setYourName}
         maxLength={80}
       />
+      <ConsentNotice agreed={agreed} onToggle={() => setAgreed((a) => !a)} />
       <Button
         testID="createCircle"
         label={t.create}
         onPress={() => void create()}
         busy={busy}
-        disabled={!name.trim() || !yourName.trim()}
+        disabled={!name.trim() || !yourName.trim() || !agreed}
       />
       {error && (
         <Body tone="error" testID="error">

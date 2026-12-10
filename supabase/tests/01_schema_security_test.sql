@@ -16,7 +16,7 @@ select is(
      from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r'),
   array['alert_events','alerts','audit_log','checkin_schedules','checkins','circle_members','circles',
-        'device_heartbeats','dose_events','invites','notification_outbox','profiles','push_tickets','push_tokens','reminders'],
+        'consents','device_heartbeats','dose_events','invites','notification_outbox','profiles','push_tickets','push_tokens','reminders'],
   'public holds exactly the designed tables'
 );
 
@@ -40,7 +40,7 @@ select is(
     where n.nspname = 'public' and c.relkind = 'r'
       and has_table_privilege('authenticated', c.oid, 'SELECT')),
   array['alert_events','alerts','audit_log','checkin_schedules','checkins','circle_members','circles',
-        'device_heartbeats','dose_events','profiles','push_tokens','reminders'],
+        'consents','device_heartbeats','dose_events','profiles','push_tokens','reminders'],
   'invites, notification_outbox and push_tickets are not readable by clients at all'
 );
 
@@ -67,7 +67,7 @@ select is(
      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   array['alert_deliveries','check_in','claim_alert','create_circle','create_invite','delete_circle','delete_my_account',
-        'delete_reminder','heartbeat','leave_circle','record_dose','redeem_invite','register_push_token',
+        'delete_reminder','export_my_data','heartbeat','leave_circle','record_consent','record_dose','redeem_invite','register_push_token',
         'remove_member','resolve_alert','send_test_alert','set_my_locale','set_reminder_paused','update_checkin_schedule',
         'upsert_reminder'],
   'authenticated can execute exactly the designed RPC functions'

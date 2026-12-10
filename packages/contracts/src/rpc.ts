@@ -10,6 +10,12 @@ import { reminderRule } from './reminder-rule';
 const uuid = z.uuid();
 const displayName = z.string().trim().min(1).max(80);
 const timeZone = z.string().min(1).max(64);
+/**
+ * Version of the plain-language privacy notice the app shows. Must equal
+ * app_private.current_consent_version() in SQL; bump both together when the notice changes.
+ */
+export const CONSENT_VERSION = 'privacy-2026-12';
+
 const battery = z.number().min(0).max(1).nullable();
 
 export const rpcArgs = {
@@ -77,6 +83,8 @@ export const rpcArgs = {
   delete_circle: z.strictObject({ p_circle_id: uuid }),
   delete_my_account: z.strictObject({}),
   set_my_locale: z.strictObject({ p_locale: locale }),
+  record_consent: z.strictObject({ p_version: z.literal(CONSENT_VERSION) }),
+  export_my_data: z.strictObject({}),
 } as const;
 
 export type RpcName = keyof typeof rpcArgs;

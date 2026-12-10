@@ -78,6 +78,17 @@ jobs:
         env:
           REQUIRE_LOCAL_STACK: '1'
         run: deno test --config supabase/functions/deno.json --allow-net --allow-env supabase/functions/tests/integration_test.ts
+      - name: Backup and restore drill (encrypt, wipe, restore, compare row counts)
+        env:
+          PG_CONTAINER: supabase_db_family-checkin
+          DB_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          sudo apt-get install -y -q age
+          age-keygen -o "$RUNNER_TEMP/drill-key.txt" 2> "$RUNNER_TEMP/drill-pub.txt"
+          export AGE_RECIPIENT=$(grep -o 'age1[0-9a-z]*' "$RUNNER_TEMP/drill-pub.txt")
+          dump=$(scripts/backup/backup.sh "$RUNNER_TEMP/drill")
+          npx supabase db reset
+          AGE_IDENTITY="$RUNNER_TEMP/drill-key.txt" scripts/backup/restore-drill.sh "$dump" "${dump%.dump.age}.counts"
 
   e2e:
     name: Maestro e2e (Android emulator)

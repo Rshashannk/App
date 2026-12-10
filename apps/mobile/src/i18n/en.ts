@@ -117,6 +117,27 @@ export const en = {
     `${name}'s phone has not been seen for over a day. It may be off or out of battery.`,
   neverSeen: (name: string) => `${name}'s phone has not reported yet.`,
   yourTime: (time: string) => `${time} your time`,
+  // Privacy (slice 7)
+  consentTitle: 'Your privacy, in plain words',
+  consentPoints: [
+    'We keep: your name, check-in times, mood, phone battery, and the reminders and medicine names your family adds.',
+    'Only the people in your family circle can see it. We never sell it and never show ads.',
+    'You can download or delete everything at any time from "Privacy & data".',
+    'Family Check-in is not an emergency service.',
+  ],
+  consentAgree: 'I have read this and agree',
+  consentAgreed: '✓ I agree',
+  consentNeeded: 'Please read the privacy notice and agree first.',
+  privacyTitle: 'Privacy & data',
+  grievance: (email: string) => `Questions or complaints about your data: ${email}`,
+  policyLink: 'Read the full privacy policy',
+  exportData: 'Download my data',
+  leaveCircle: 'Leave this family',
+  deleteCircle: 'Delete this family and all its data',
+  deleteAccount: 'Delete my account and all my data',
+  confirmAgain: 'Tap again to confirm. This cannot be undone.',
+  notEmergency:
+    'Family Check-in is not an emergency service. In an emergency, call your local emergency number.',
   // Language (slice 5)
   language: 'Language',
   limitReached: 'This family already has the most reminders allowed (50).',

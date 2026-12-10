@@ -16,6 +16,14 @@ tags: [slice-1]
     id: yourName
 - inputText: Ravi
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: consentAgree
+- tapOn:
+    id: consentAgree
+- scrollUntilVisible:
+    element:
+      id: createCircle
 - tapOn:
     id: createCircle
 - assertVisible:
@@ -42,6 +50,14 @@ tags: [slice-1]
     id: parentName
 - inputText: Amma
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: consentAgree
+- tapOn:
+    id: consentAgree
+- scrollUntilVisible:
+    element:
+      id: join
 - tapOn:
     id: join
 - tapOn:
