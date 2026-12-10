@@ -1,5 +1,5 @@
 import { ExpoHttpError, SEND_BATCH, type ExpoClient, type ExpoMessage } from './expo.ts';
-import { notificationText, URGENT } from './messages.ts';
+import { notificationText, SILENT, URGENT } from './messages.ts';
 
 export interface ClaimedRow {
   id: string;
@@ -31,6 +31,15 @@ export interface DispatchSummary {
 
 /** Turns one claimed outbox row into one Expo message per live token. */
 export function toMessages(row: ClaimedRow): ExpoMessage[] {
+  if (SILENT.has(row.event_type)) {
+    return row.tokens.map((to) => ({
+      to,
+      data: row.payload,
+      priority: 'high',
+      _contentAvailable: true,
+      ttl: 86_400,
+    }));
+  }
   const parentName =
     typeof row.payload.parentName === 'string' ? row.payload.parentName : undefined;
   const { title, body } = notificationText(row.event_type, parentName);

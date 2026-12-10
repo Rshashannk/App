@@ -1,7 +1,7 @@
 // Minimal Expo push API client (https://docs.expo.dev/push-notifications/sending-notifications/).
 // The base URL is configurable so tests run against a local fake.
 
-export interface ExpoMessage {
+export interface VisibleMessage {
   to: string;
   title: string;
   body: string;
@@ -10,6 +10,21 @@ export interface ExpoMessage {
   channelId: 'alerts' | 'default';
   sound: 'default';
   ttl: number;
+}
+
+/** Data-only push: wakes the app without showing anything (reminder re-sync). */
+export interface SilentMessage {
+  to: string;
+  data: Record<string, unknown>;
+  priority: 'high';
+  _contentAvailable: true;
+  ttl: number;
+}
+
+export type ExpoMessage = VisibleMessage | SilentMessage;
+
+export function isVisible(m: ExpoMessage | undefined): m is VisibleMessage {
+  return m !== undefined && 'title' in m;
 }
 
 export type ExpoTicket =

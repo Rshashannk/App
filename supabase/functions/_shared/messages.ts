@@ -10,6 +10,9 @@ export const URGENT = new Set([
   'test_alert',
 ]);
 
+/** Data-only events: the phone re-syncs and shows nothing. */
+export const SILENT = new Set(['reminders_changed']);
+
 export function notificationText(
   type: string,
   parentName: string | undefined,

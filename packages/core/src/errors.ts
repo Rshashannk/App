@@ -7,6 +7,8 @@ export type AppErrorKind =
   | 'too_many_attempts'
   | 'already_member'
   | 'invalid_input'
+  | 'not_found'
+  | 'limit_reached'
   | 'unknown';
 
 export class AppError extends Error {
@@ -38,6 +40,8 @@ export function toAppError(error: PostgrestLikeError | null | undefined): AppErr
   }
   if (code === '23505' && message.includes('already_member'))
     return new AppError('already_member', message);
+  if (code === 'P0002') return new AppError('not_found', message);
+  if (code === '54000') return new AppError('limit_reached', message);
   if (/^(22|23)/.test(code)) return new AppError('invalid_input', message);
   // No SQLSTATE and no HTTP response: the request never reached the server.
   if (code === '' && /fetch|network|timed? ?out|abort/i.test(message))

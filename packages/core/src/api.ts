@@ -1,9 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
-import { rpcArgs, type Locale, type Mood } from '@family-checkin/contracts';
+import {
+  reminderRule,
+  rpcArgs,
+  type Locale,
+  type Mood,
+  type ReminderKind,
+  type ReminderRule,
+} from '@family-checkin/contracts';
 import type { Database } from '@family-checkin/db-types';
 import { AppError, toAppError } from './errors';
 import { localDate } from './local-date';
+import type { DoseEventLike, ReminderLike } from './reminders';
+import type { PendingDose } from './dose-queue';
 
 export type Client = SupabaseClient<Database>;
 
@@ -246,3 +255,103 @@ const DELIVERY_STATUSES: readonly string[] = [
 function isDeliveryStatus(s: string): s is Delivery['status'] {
   return DELIVERY_STATUSES.includes(s);
 }
+
+export interface ReminderRow extends ReminderLike {
+  updatedAt: string;
+}
+
+/** Reminders and dose ticks (slice 3). Writes are RPCs; reads go through RLS. */
+export function createReminderApi(client: Client) {
+  return {
+    async list(circleId: string): Promise<ReminderRow[]> {
+      const { data, error } = await client
+        .from('reminders')
+        .select('id, kind, title, rule, paused, updated_at')
+        .eq('circle_id', circleId)
+        .order('created_at');
+      if (error) throw toAppError(error);
+      return data.flatMap((r) => {
+        const rule = reminderRule.safeParse(r.rule);
+        // A rule the app cannot read (written by a newer version) is skipped, never guessed.
+        return rule.success
+          ? [
+              {
+                id: r.id,
+                kind: r.kind,
+                title: r.title,
+                rule: rule.data,
+                paused: r.paused,
+                updatedAt: r.updated_at,
+              },
+            ]
+          : [];
+      });
+    },
+
+    async save(input: {
+      circleId: string;
+      /** A new reminder gets a fresh client-generated UUID. */
+      id: string;
+      kind: ReminderKind;
+      title: string;
+      rule: ReminderRule;
+      confirmed: boolean;
+    }): Promise<string> {
+      const args = {
+        p_circle_id: input.circleId,
+        p_reminder_id: input.id,
+        p_kind: input.kind,
+        p_title: input.title,
+        p_rule: input.rule,
+        p_confirmed: input.confirmed,
+      };
+      parse(rpcArgs.upsert_reminder, args);
+      const { data, error } = await client.rpc('upsert_reminder', args);
+      if (error) throw toAppError(error);
+      return data;
+    },
+
+    async setPaused(reminderId: string, paused: boolean): Promise<void> {
+      const args = { p_reminder_id: reminderId, p_paused: paused };
+      parse(rpcArgs.set_reminder_paused, args);
+      const { error } = await client.rpc('set_reminder_paused', args);
+      if (error) throw toAppError(error);
+    },
+
+    async remove(reminderId: string): Promise<void> {
+      const args = { p_reminder_id: reminderId };
+      parse(rpcArgs.delete_reminder, args);
+      const { error } = await client.rpc('delete_reminder', args);
+      if (error) throw toAppError(error);
+    },
+
+    async recordDose(input: PendingDose): Promise<string> {
+      const args = {
+        p_reminder_id: input.reminderId,
+        p_scheduled_for: input.scheduledFor,
+        p_client_id: input.clientId,
+      };
+      parse(rpcArgs.record_dose, args);
+      const { data, error } = await client.rpc('record_dose', args);
+      if (error) throw toAppError(error);
+      return data;
+    },
+
+    /** Dose rows (taken or missed) recorded since `since`. */
+    async doseEvents(circleId: string, since: Date): Promise<DoseEventLike[]> {
+      const { data, error } = await client
+        .from('dose_events')
+        .select('reminder_id, scheduled_for, status')
+        .eq('circle_id', circleId)
+        .gte('scheduled_for', since.toISOString());
+      if (error) throw toAppError(error);
+      return data.map((d) => ({
+        reminderId: d.reminder_id,
+        scheduledFor: new Date(d.scheduled_for).toISOString(), // one format for comparisons
+        status: d.status,
+      }));
+    },
+  };
+}
+
+export type ReminderApi = ReturnType<typeof createReminderApi>;

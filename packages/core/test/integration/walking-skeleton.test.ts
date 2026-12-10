@@ -8,11 +8,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '@family-checkin/db-types';
 import {
   CheckinQueue,
+  DoseQueue,
+  MemoryDoseStore,
   MemoryPendingStore,
   createAlertApi,
   createApi,
+  createReminderApi,
+  dosesForDay,
+  occurrences,
   type Client,
 } from '../../src';
+import type { ReminderRule } from '@family-checkin/contracts';
 
 const API_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const MAILPIT_URL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
@@ -167,6 +173,57 @@ describe('walking skeleton (local Supabase)', () => {
       kind: 'not_allowed',
     });
     expect(await alerts.openAlert(circleId)).toBeNull();
+  });
+
+  it('family sets a medicine remotely; the parent ticks it offline-first; the family sees it', async () => {
+    const familyReminders = createReminderApi(family);
+    const parentReminders = createReminderApi(parent);
+    const tz = 'Asia/Kolkata';
+    const start = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+    // Four times a day, so a dose always fell due in the last six hours.
+    const rule: ReminderRule = {
+      version: 1,
+      times: ['00:00', '06:00', '12:00', '18:00'],
+      repeat: { type: 'daily' },
+      startDate: start,
+      endDate: null,
+    };
+    const id = randomUUID();
+    const save = { circleId, id, kind: 'medicine' as const, title: 'BP tablet', rule };
+    await expect(familyReminders.save({ ...save, confirmed: false })).rejects.toMatchObject({
+      kind: 'invalid_input',
+    });
+    expect(await familyReminders.save({ ...save, confirmed: true })).toBe(id);
+    // A retried save with the same client id updates instead of duplicating.
+    expect(await familyReminders.save({ ...save, confirmed: true })).toBe(id);
+
+    const seen = await parentReminders.list(circleId);
+    expect(seen.map((r) => r.title)).toEqual(['BP tablet']);
+
+    const now = new Date();
+    const due = occurrences(rule, tz, new Date(now.getTime() - 6 * 3_600_000), now).at(-1);
+    if (!due) throw new Error('expected a due dose');
+    const queue = new DoseQueue(
+      new MemoryDoseStore(),
+      (item) => parentReminders.recordDose(item),
+      randomUUID,
+    );
+    await queue.enqueue(id, due);
+    const flushed = await queue.flush();
+    expect(flushed.remaining).toBe(0);
+
+    const events = await familyReminders.doseEvents(circleId, new Date(now.getTime() - 86_400_000));
+    expect(events).toContainEqual({
+      reminderId: id,
+      scheduledFor: due.toISOString(),
+      status: 'taken',
+    });
+    const today = dosesForDay(seen, events, tz, now);
+    expect(today.find((d) => d.at.getTime() === due.getTime())?.state).toBe('taken');
+
+    await expect(createReminderApi(outsider).list(circleId)).resolves.toEqual([]);
+    await familyReminders.remove(id);
+    expect(await parentReminders.list(circleId)).toEqual([]);
   });
 
   it('an anonymous device cannot create a circle', async () => {
