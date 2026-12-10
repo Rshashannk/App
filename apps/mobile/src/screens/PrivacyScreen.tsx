@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Share } from 'react-native';
 import type { CircleSummary } from '@family-checkin/core';
 import { api } from '../lib/supabase';
+import { revokeAppleIfLinked } from '../lib/social-auth';
 import { env } from '../lib/env';
 import { errorMessage } from '../lib/messages';
 import { clearLocalReminders } from '../lib/reminder-sync';
@@ -95,7 +96,12 @@ export function PrivacyScreen(props: {
       <Button
         testID="deleteAccount"
         label={label('deleteAccount', t.deleteAccount)}
-        onPress={() => danger('deleteAccount', () => api.deleteMyAccount())}
+        onPress={() =>
+          danger('deleteAccount', async () => {
+            await revokeAppleIfLinked();
+            await api.deleteMyAccount();
+          })
+        }
         kind="secondary"
       />
       {error && (
