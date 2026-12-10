@@ -97,7 +97,11 @@ select status_code, content, created from net._http_response order by created de
 ## 5. App builds (Expo)
 
 - expo.dev → project → GitHub: repository `Rshashannk/App`, **base directory `apps/mobile`**.
-- Android push: upload an FCM V1 service account key (expo.dev → Credentials → Android). (owner)
+- Android push, part 1: in Firebase, add an Android app with package `app.familycheckin.mobile` and download
+  `google-services.json`. On expo.dev → project → Environment variables, add `GOOGLE_SERVICES_JSON`,
+  type **File**, visibility **Secret**, for preview and production, and upload that file. Never commit it. (owner)
+- Android push, part 2: Firebase → Project settings → Service accounts → Generate new private key, then upload
+  that JSON as the FCM V1 service account key (expo.dev → Credentials → Android). (owner)
 - iOS push and TestFlight: Apple Developer Program ($99/year), then an APNs key in Credentials. (owner)
 - Build an installable Android test app: `npx eas build -p android --profile preview` (from `apps/mobile`).
 

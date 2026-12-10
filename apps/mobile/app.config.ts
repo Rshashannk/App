@@ -24,6 +24,12 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'app.familycheckin.mobile',
+    // Firebase config for Android push (FCM). EAS builds get it from the GOOGLE_SERVICES_JSON
+    // file environment variable on expo.dev, so the file is never committed. Local and CI
+    // builds without it still work; they just can't receive remote pushes.
+    ...(process.env.GOOGLE_SERVICES_JSON
+      ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+      : {}),
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/android-icon-foreground.png',
