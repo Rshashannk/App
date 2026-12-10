@@ -37,7 +37,7 @@ export function JoinWithCode({ onJoined, onBack }: { onJoined: () => void; onBac
   }
 
   return (
-    <Screen>
+    <Screen scroll large>
       <Title>{t.joinTitle}</Title>
       <Field
         testID="joinCode"

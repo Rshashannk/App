@@ -8,7 +8,7 @@ import {
   type VoiceLanguage,
 } from '@family-checkin/core';
 import { Body, Button, Field, Row, Screen, Title } from '../ui';
-import { t } from '../strings';
+import { currentLanguage, t } from '../strings';
 import type { VoiceResult } from './ReminderEditor';
 
 const LANGUAGES: VoiceLanguage[] = ['en', 'hi', 'es', 'te'];
@@ -31,7 +31,7 @@ export function VoiceReminder(props: {
   onUnderstood: (result: VoiceResult) => void;
   onBack: () => void;
 }) {
-  const [lang, setLang] = useState<VoiceLanguage>(props.initialLanguage ?? 'en');
+  const [lang, setLang] = useState<VoiceLanguage>(props.initialLanguage ?? currentLanguage());
   const [text, setText] = useState('');
   const [draft, setDraft] = useState<VoiceDraft | null>(null);
   const [name, setName] = useState('');

@@ -1,14 +1,18 @@
 import type { Locale } from '@family-checkin/contracts';
+import { currentLanguage } from '../strings';
 
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/** Slice 1 is English only; slice 4 maps the device language to en, hi, es or te. */
+/** The language this person picked (or their phone's language): en, hi, es or te. */
 export function appLocale(): Locale {
-  return 'en';
+  return currentLanguage();
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString(currentLanguage(), {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }

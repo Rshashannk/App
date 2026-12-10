@@ -1,5 +1,5 @@
 import { ExpoHttpError, SEND_BATCH, type ExpoClient, type ExpoMessage } from './expo.ts';
-import { notificationText, SILENT, URGENT } from './messages.ts';
+import { notificationText, SILENT, toLocale, URGENT } from './messages.ts';
 
 export interface ClaimedRow {
   id: string;
@@ -7,6 +7,8 @@ export interface ClaimedRow {
   event_type: string;
   payload: Record<string, unknown>;
   tokens: string[];
+  /** The recipient's app language (profiles.locale); 'en' when missing. */
+  locale?: string;
 }
 
 export interface OutboxResult {
@@ -42,7 +44,7 @@ export function toMessages(row: ClaimedRow): ExpoMessage[] {
   }
   const parentName =
     typeof row.payload.parentName === 'string' ? row.payload.parentName : undefined;
-  const { title, body } = notificationText(row.event_type, parentName);
+  const { title, body } = notificationText(row.event_type, parentName, toLocale(row.locale));
   const urgent = URGENT.has(row.event_type);
   return row.tokens.map((to) => ({
     to,

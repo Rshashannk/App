@@ -674,6 +674,7 @@ export type Database = {
         Returns: {
           event_type: string;
           id: string;
+          locale: string;
           payload: Json;
           recipient_user_id: string;
           tokens: string[];
@@ -705,6 +706,7 @@ export type Database = {
         Returns: undefined;
       };
       send_test_alert: { Args: { p_circle_id: string }; Returns: string };
+      set_my_locale: { Args: { p_locale: string }; Returns: undefined };
       set_reminder_paused: {
         Args: { p_paused: boolean; p_reminder_id: string };
         Returns: undefined;

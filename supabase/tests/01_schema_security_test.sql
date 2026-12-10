@@ -68,7 +68,7 @@ select is(
     where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   array['alert_deliveries','check_in','claim_alert','create_circle','create_invite','delete_circle','delete_my_account',
         'delete_reminder','heartbeat','leave_circle','record_dose','redeem_invite','register_push_token',
-        'remove_member','resolve_alert','send_test_alert','set_reminder_paused','update_checkin_schedule',
+        'remove_member','resolve_alert','send_test_alert','set_my_locale','set_reminder_paused','update_checkin_schedule',
         'upsert_reminder'],
   'authenticated can execute exactly the designed RPC functions'
 );

@@ -4,6 +4,10 @@ import { rpcArgs } from '../src/rpc';
 const id = '7f1c2b8e-3a4d-4e5f-8a9b-0c1d2e3f4a5b';
 
 describe('rpcArgs', () => {
+  it('only accepts the four app languages', () => {
+    expect(rpcArgs.set_my_locale.safeParse({ p_locale: 'te' }).success).toBe(true);
+    expect(rpcArgs.set_my_locale.safeParse({ p_locale: 'fr' }).success).toBe(false);
+  });
   it('rejects an invite code that is not 6 digits', () => {
     expect(
       rpcArgs.redeem_invite.safeParse({

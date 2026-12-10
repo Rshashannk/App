@@ -226,6 +226,19 @@ describe('walking skeleton (local Supabase)', () => {
     expect(await parentReminders.list(circleId)).toEqual([]);
   });
 
+  it('each member keeps their own language', async () => {
+    await parentApi.setMyLocale('te');
+    await familyApi.setMyLocale('es');
+    const { data } = await parent
+      .from('profiles')
+      .select('locale')
+      .eq('user_id', (await parent.auth.getUser()).data.user?.id ?? '');
+    expect(data).toEqual([{ locale: 'te' }]);
+    await expect(createApi(outsider).setMyLocale('hi')).rejects.toMatchObject({
+      kind: 'not_found',
+    });
+  });
+
   it('an anonymous device cannot create a circle', async () => {
     await expect(
       parentApi.createCircle({ name: 'X', displayName: 'X', timeZone: 'UTC', locale: 'en' }),

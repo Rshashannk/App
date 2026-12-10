@@ -17,6 +17,7 @@ import { formatTime } from '../lib/device';
 import { errorMessage } from '../lib/messages';
 import { Body, Button, Screen, Title } from '../ui';
 import { t } from '../strings';
+import { LanguagePicker } from './LanguagePicker';
 
 export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUserId: string }) {
   const [today, setToday] = useState<TodayStatus | null>(null);
@@ -144,6 +145,7 @@ export function FamilyHome({ circle, myUserId }: { circle: CircleSummary; myUser
         </Body>
       )}
       {(circle.role === 'owner' || circle.role === 'family') && <TestAlert circleId={circle.id} />}
+      <LanguagePicker />
       <Button
         testID="signOut"
         label={t.signOut}

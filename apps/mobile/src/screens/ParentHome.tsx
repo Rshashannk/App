@@ -17,6 +17,7 @@ import { findPushPayload, registerBackgroundResync, syncReminders } from '../lib
 import { Body, Button, Screen, Title } from '../ui';
 import { DoseList } from './DoseList';
 import { t } from '../strings';
+import { LanguagePicker } from './LanguagePicker';
 
 const RETRY_MS = 30_000;
 
@@ -102,7 +103,7 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
     : [];
 
   return (
-    <Screen scroll>
+    <Screen scroll large>
       <Title>{circle.name}</Title>
       {status === 'replaced' ? (
         <Body tone="error" testID="deviceReplaced">
@@ -123,6 +124,7 @@ export function ParentHome({ circle }: { circle: CircleSummary }) {
           <DoseList doses={doses} onTick={(d) => void tick(d)} />
         </>
       )}
+      <LanguagePicker />
     </Screen>
   );
 }
