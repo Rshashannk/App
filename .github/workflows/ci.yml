@@ -46,7 +46,7 @@ jobs:
           deno-version: 2.9.6
       - run: deno check --config supabase/functions/deno.json supabase/functions/*/index.ts supabase/functions/_shared/*.ts supabase/functions/tests/*.ts
       - name: Edge Function unit tests (fake Expo)
-        run: deno test --config supabase/functions/deno.json --allow-net --allow-env supabase/functions/tests/dispatch_test.ts
+        run: deno test --config supabase/functions/deno.json --allow-net --allow-env supabase/functions/tests/dispatch_test.ts supabase/functions/tests/auth_test.ts
 
   database:
     name: Migrations, pgTAP, generated types drift

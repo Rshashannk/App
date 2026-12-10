@@ -4,8 +4,8 @@ import { receiptDeps } from '../_shared/db-deps.ts';
 import { isAuthorized, json, serverDeps } from '../_shared/server.ts';
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  const { db, expo, serviceKey } = serverDeps();
-  if (!isAuthorized(req, serviceKey)) return json(401, { error: 'unauthorized' });
+  const { db, expo, keys } = serverDeps();
+  if (!isAuthorized(req, keys)) return json(401, { error: 'unauthorized' });
   try {
     return json(200, await checkReceiptsOnce({ ...receiptDeps(db), expo }));
   } catch (e) {

@@ -46,5 +46,5 @@ To repeat the drill against a real backup (do this once a quarter, and before th
 ## Real recovery
 1. Create a new Supabase project and run `supabase db push` with the migrations of the deployed release tag.
 2. Restore the newest backup with `scripts/backup/restore-drill.sh`, using that project's session pooler URL as `DB_URL` and leaving `PG_CONTAINER` unset.
-3. Set up Vault (`project_url`, `service_role_key`) and the Edge Function secrets again (docs/operations/hosted-setup.md). Then point EAS `EXPO_PUBLIC_SUPABASE_URL` and the key at the new project and ship an update.
+3. Set up Vault (`project_url`, `secret_key`) and the Edge Function secrets again (docs/operations/hosted-setup.md). Then point EAS `EXPO_PUBLIC_SUPABASE_URL` and the key at the new project and ship an update.
 4. Push tokens in the backup still work. Each phone re-registers on its next open anyway.
